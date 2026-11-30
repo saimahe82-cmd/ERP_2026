@@ -22,7 +22,7 @@ function getPagination(req) {
 }
 
 function auditLog(action, requestId, userEmail, details) {
-    console.log(`[AUDIT] ${new Date().toISOString()} | Action: ${action} | Request: ${RequestId} | User: ${userEmail} | Details: ${details || 'none'}`);
+    console.log(`[AUDIT] ${new Date().toISOString()} | Action: ${action} | Request: ${requestId} | User: ${userEmail} | Details: ${details || 'none'}`);
 }
 
 exports.addRequest = async (req, res) => {

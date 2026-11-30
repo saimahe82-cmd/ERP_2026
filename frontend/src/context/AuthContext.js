@@ -15,7 +15,7 @@ export const AuthProvider = ({ children }) => {
                 if (token) {
                     try {
                         const decoded = jwtDecode(token);
-                        if (decoded.exp * 1000 < Date.now()) {
+                        if (decoded && decoded.exp && decoded.exp * 1000 < Date.now()) {
                             authService.logout();
                             setLoading(false);
                             return;
@@ -109,7 +109,7 @@ export const AuthProvider = ({ children }) => {
             }
             try {
                 const decoded = jwtDecode(token);
-                if (decoded.exp * 1000 < Date.now()) {
+                if (decoded && decoded.exp && decoded.exp * 1000 < Date.now()) {
                     authService.logout();
                     setUser(null);
                     return;

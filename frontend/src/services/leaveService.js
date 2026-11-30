@@ -1,4 +1,4 @@
-import db from './api.js';
+import db from './api';
 
 const handleError = (err, fallbackMessage) => {
     return { success: false, message: err?.message || fallbackMessage };

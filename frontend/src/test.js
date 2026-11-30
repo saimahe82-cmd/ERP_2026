@@ -9,7 +9,7 @@ async function runTest() {
         // 1. Setup Student Session
         console.log("Setting up session: Student (John Doe)");
         const studentEmail = "24cs096@nandhaenggg.org";
-        const studentUser = db.getUserByEmail(studentEmail);
+        const studentUser = await db.getUserByEmail(studentEmail);
         if (studentUser) {
             db.setCurrentUser(studentUser);
         } else {
@@ -19,7 +19,7 @@ async function runTest() {
 
         // 2. Apply for OD
         console.log("Action: Submitting OD Request...");
-        const response = odService.applyOD({
+        const response = await odService.applyOD({
             odType: 'workshop',
             fromDate: '2026-03-25',
             toDate: '2026-03-26',
@@ -35,7 +35,7 @@ async function runTest() {
         // 3. Switch to Faculty
         console.log("Action: Switching session to Faculty...");
         const facultyEmail = "richard@college.edu";
-        const fullFacultyUser = db.getUserByEmail(facultyEmail);
+        const fullFacultyUser = await db.getUserByEmail(facultyEmail);
 
         if (fullFacultyUser) {
             db.setCurrentUser(fullFacultyUser);
@@ -46,12 +46,12 @@ async function runTest() {
         }
 
         // 4. Check Pending Requests
-        const pending = leaveService.getPendingForFaculty();
+        const pending = await leaveService.getPendingForFaculty();
         console.log("Data: Pending Requests for Faculty count =", pending.length);
 
         // 5. Verification Logic
-        const allRequests = leaveService.getAllRequests() || [];
-        const myRequests = leaveService.getMyRequests() || [];
+        const allRequests = await leaveService.getAllRequests() || [];
+        const myRequests = await leaveService.getMyRequests() || [];
 
         console.log("Data: Total system requests =", allRequests.length);
         console.log("Data: My personal requests =", myRequests.length);
