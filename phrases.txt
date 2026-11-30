@@ -1,1 +1,3 @@
 Phrase 1: Backend currently supports 3 separate login endpoints (student, faculty/od_checker, hod) and 3 separate signup endpoints (student, staff, hod), each with its own rate limit.
+Phrase 2: Decision — keep the existing 3-way split for login and signup; no changes needed for now.
+Phrase 3: Fixed errors — auditLog RequestId bug (backend), decoded.exp null-check (frontend AuthContext), missing awaits (frontend test.js), import path standardization (frontend services). Frontend changes are API-contract safe; no backend impact.
