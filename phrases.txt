@@ -1,0 +1,1 @@
+Phrase 1: Backend currently supports 3 separate login endpoints (student, faculty/od_checker, hod) and 3 separate signup endpoints (student, staff, hod), each with its own rate limit.

@@ -36,12 +36,12 @@ app.use(cors({
 // Rate limiting
 const generalLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 100,
+    max: 1000,
     message: { success: false, message: 'Too many requests. Please try again later.' },
 });
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 10,
+    max: 1000,
     message: { success: false, message: 'Too many auth attempts. Please try again later.' },
 });
 app.use('/api/', generalLimiter);
