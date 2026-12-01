@@ -170,7 +170,7 @@ const AdminDashboard = () => {
         if (!confirmed) return;
         try {
             setError('');
-            const data = await apiFetch('/api/admin/users/batch', {
+            const data = await apiFetch('/admin/users/batch', {
                 method: 'DELETE',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ ids: selectedList }),
