@@ -6,14 +6,20 @@ async function runTest() {
     try {
         console.log("--- Starting Tests ---");
 
+        // NOTE: Replace with real user emails from your database
+        // Demo accounts (John Doe, Prof. Richard, etc.) have been removed.
+        // Use the admin panel (/admin) to add real users first.
+
+        const studentEmail = process.env.TEST_STUDENT_EMAIL || 'student@college.edu';
+        const facultyEmail = process.env.TEST_FACULTY_EMAIL || 'faculty@college.edu';
+
         // 1. Setup Student Session
-        console.log("Setting up session: Student (John Doe)");
-        const studentEmail = "24cs096@nandhaenggg.org";
+        console.log(`Setting up session: Student (${studentEmail})`);
         const studentUser = await db.getUserByEmail(studentEmail);
         if (studentUser) {
             db.setCurrentUser(studentUser);
         } else {
-            console.error("Student user not found.");
+            console.error(`Student user '${studentEmail}' not found. Add via admin panel first.`);
             return;
         }
 
@@ -33,15 +39,14 @@ async function runTest() {
         }
 
         // 3. Switch to Faculty
-        console.log("Action: Switching session to Faculty...");
-        const facultyEmail = "richard@college.edu";
+        console.log(`Action: Switching session to Faculty (${facultyEmail})...`);
         const fullFacultyUser = await db.getUserByEmail(facultyEmail);
 
         if (fullFacultyUser) {
             db.setCurrentUser(fullFacultyUser);
             console.log("Logged in as:", fullFacultyUser.name);
         } else {
-            console.error("Error: Faculty user 'richard@college.edu' not found in database.");
+            console.error(`Error: Faculty user '${facultyEmail}' not found in database.`);
             return;
         }
 
@@ -57,7 +62,7 @@ async function runTest() {
         console.log("Data: My personal requests =", myRequests.length);
 
         const hasStudentRequestInMyList = myRequests.some(r =>
-            r.studentEmail && r.studentEmail.toLowerCase() === '24cs096@nandhaenggg.org'
+            r.studentEmail && r.studentEmail.toLowerCase() === studentEmail.toLowerCase()
         );
 
         if (hasStudentRequestInMyList) {

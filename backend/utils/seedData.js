@@ -1,6 +1,5 @@
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
-const LeaveRequest = require('../models/LeaveRequest');
 const StudentExtra = require('../models/StudentExtra');
 
 async function seedData() {
@@ -13,9 +12,6 @@ async function seedData() {
     console.log('  Seeding default data...');
 
     const defaultPassword = await bcrypt.hash('student123', 10);
-    const facultyPassword = await bcrypt.hash('faculty123', 10);
-    const hodPassword = await bcrypt.hash('hod123', 10);
-    const odCheckerPassword = await bcrypt.hash('buvana123', 10);
 
     const studentNames = [
         'Arun Kumar', 'Deepa R', 'Karthik S', 'Meera Nair', 'Rahul V',
@@ -44,62 +40,11 @@ async function seedData() {
 
     const studentEmails = seededStudents.map(s => s.email);
 
-    const johnDoe = {
-        name: 'John Doe',
-        email: '24cs096@nandhaenggg.org',
-        password: defaultPassword,
-        role: 'student',
-        registerNo: '24CS096',
-        department: 'CSE',
-        year: 'III',
-        phone: '9876543210',
-        parentPhone: '9876543211',
-        accommodation: 'day-scholar',
-        leaveBalance: 12,
-        vertical: '',
-        address: '',
-        guardianName: '',
-        guardianPhone: '',
-        proctees: [],
-        students: [],
-    };
-
-    const richard = {
-        name: 'Prof. Richard',
-        email: 'richard@college.edu',
-        password: facultyPassword,
-        role: 'faculty',
-        department: 'CSE',
-        subject: 'Data Structures',
-        proctees: [...studentEmails, johnDoe.email],
-        students: [johnDoe.email],
-    };
-
-    const smith = {
-        name: 'Dr. Smith',
-        email: 'smith@college.edu',
-        password: hodPassword,
-        role: 'hod',
-        department: 'CSE',
-        proctees: [],
-        students: [],
-    };
-
-    const buvana = {
-        name: 'Officer Buvana',
-        email: 'buvana123@gmail.com',
-        password: odCheckerPassword,
-        role: 'od_checker',
-        department: 'Admin',
-        proctees: [],
-        students: [],
-    };
-
-    const allUsers = [richard, smith, buvana, johnDoe, ...seededStudents];
+    const allUsers = [...seededStudents];
     await User.insertMany(allUsers);
 
     // Seed extra profile data for students
-    const extraProfiles = [...seededStudents, johnDoe].map((s, idx) => ({
+    const extraProfiles = seededStudents.map((s, idx) => ({
         email: s.email,
         section: idx % 2 === 0 ? 'A' : 'B',
         cgpa: (8.0 + (idx * 0.15)).toFixed(2),
@@ -163,188 +108,7 @@ async function seedData() {
 
     await StudentExtra.insertMany(extraProfiles);
 
-    // Seed default leave requests
-    await LeaveRequest.insertMany([
-        {
-            studentName: 'John Doe',
-            studentEmail: '24cs096@nandhaenggg.org',
-            registerNo: '24CS096',
-            type: 'On-Duty',
-            leaveType: 'od',
-            fromDate: '2026-02-20',
-            toDate: '2026-02-22',
-            reason: 'Hackathon at IIT Madras',
-            status: 'pending',
-            facultyStatus: 'pending',
-            hodStatus: 'pending',
-            proctorStatus: 'pending',
-            classFacultyStatus: 'pending',
-            proctorEmail: richard.email,
-            classFacultyEmail: richard.email,
-            checkerStatus: 'not_required',
-            odType: 'other',
-            odTypeLabel: null,
-            odProof: null,
-            odProofLocation: null,
-            odProofUploadedAt: null,
-            odCertificate: null,
-            odPrize: null,
-            medicalCertificate: null,
-            appliedAt: new Date('2026-02-18'),
-        },
-        {
-            studentName: 'John Doe',
-            studentEmail: '24cs096@nandhaenggg.org',
-            registerNo: '24CS096',
-            type: 'Sick Leave',
-            leaveType: 'sick',
-            fromDate: '2026-02-10',
-            toDate: '2026-02-11',
-            reason: 'Fever and cold',
-            status: 'approved',
-            facultyStatus: 'approved',
-            hodStatus: 'approved',
-            proctorStatus: 'approved',
-            classFacultyStatus: 'approved',
-            proctorEmail: richard.email,
-            classFacultyEmail: richard.email,
-            checkerStatus: 'not_required',
-            odProof: null,
-            odProofLocation: null,
-            odProofUploadedAt: null,
-            odCertificate: null,
-            odPrize: null,
-            medicalCertificate: null,
-            appliedAt: new Date('2026-02-09'),
-        },
-        {
-            studentName: 'Alice Mary',
-            studentEmail: 'alice@college.edu',
-            registerNo: '24CS102',
-            type: 'On-Duty',
-            leaveType: 'od',
-            fromDate: '2026-02-21',
-            toDate: '2026-02-22',
-            reason: 'Workshop at VIT',
-            status: 'pending',
-            facultyStatus: 'pending',
-            hodStatus: 'pending',
-            proctorStatus: 'pending',
-            classFacultyStatus: 'pending',
-            proctorEmail: richard.email,
-            classFacultyEmail: richard.email,
-            checkerStatus: 'not_required',
-            odProof: null,
-            odProofLocation: null,
-            odProofUploadedAt: null,
-            odCertificate: null,
-            odPrize: null,
-            medicalCertificate: null,
-            appliedAt: new Date('2026-02-17'),
-        },
-        {
-            studentName: 'Arun Kumar',
-            studentEmail: 'arun@college.edu',
-            registerNo: 'CS21B001',
-            type: 'Leave',
-            leaveType: 'personal',
-            fromDate: '2026-02-20',
-            toDate: '2026-02-20',
-            reason: 'Family function',
-            status: 'pending',
-            facultyStatus: 'pending',
-            hodStatus: 'pending',
-            proctorStatus: 'pending',
-            classFacultyStatus: 'pending',
-            proctorEmail: richard.email,
-            classFacultyEmail: richard.email,
-            checkerStatus: 'not_required',
-            odProof: null,
-            odProofLocation: null,
-            odProofUploadedAt: null,
-            odCertificate: null,
-            odPrize: null,
-            medicalCertificate: null,
-            appliedAt: new Date('2026-02-18'),
-        },
-        {
-            studentName: 'Meera Nair',
-            studentEmail: 'meera@college.edu',
-            registerNo: 'CS21B034',
-            type: 'On-Duty',
-            leaveType: 'od',
-            fromDate: '2026-02-21',
-            toDate: '2026-02-22',
-            reason: 'Hackathon - IIT Madras',
-            status: 'pending',
-            facultyStatus: 'pending',
-            hodStatus: 'pending',
-            proctorStatus: 'pending',
-            classFacultyStatus: 'pending',
-            proctorEmail: richard.email,
-            classFacultyEmail: richard.email,
-            checkerStatus: 'not_required',
-            odProof: null,
-            odProofLocation: null,
-            odProofUploadedAt: null,
-            odCertificate: null,
-            odPrize: null,
-            medicalCertificate: null,
-            appliedAt: new Date('2026-02-19'),
-        },
-        {
-            studentName: 'Sneha P',
-            studentEmail: 'sneha@college.edu',
-            registerNo: 'CS22B016',
-            type: 'Leave',
-            leaveType: 'sick',
-            fromDate: '2026-02-19',
-            toDate: '2026-02-19',
-            reason: 'Medical appointment',
-            status: 'approved',
-            facultyStatus: 'approved',
-            hodStatus: 'approved',
-            proctorStatus: 'approved',
-            classFacultyStatus: 'approved',
-            proctorEmail: richard.email,
-            classFacultyEmail: richard.email,
-            checkerStatus: 'not_required',
-            odProof: null,
-            odProofLocation: null,
-            odProofUploadedAt: null,
-            odCertificate: null,
-            odPrize: null,
-            medicalCertificate: null,
-            appliedAt: new Date('2026-02-17'),
-        },
-        {
-            studentName: 'Rahul V',
-            studentEmail: 'rahul@college.edu',
-            registerNo: 'CS22B005',
-            type: 'On-Duty',
-            leaveType: 'od',
-            fromDate: '2026-02-18',
-            toDate: '2026-02-18',
-            reason: 'Workshop at VIT',
-            status: 'rejected',
-            facultyStatus: 'rejected',
-            hodStatus: 'pending',
-            proctorStatus: 'rejected',
-            classFacultyStatus: 'pending',
-            proctorEmail: richard.email,
-            classFacultyEmail: richard.email,
-            checkerStatus: 'not_required',
-            odProof: null,
-            odProofLocation: null,
-            odProofUploadedAt: null,
-            odCertificate: null,
-            odPrize: null,
-            medicalCertificate: null,
-            appliedAt: new Date('2026-02-16'),
-        },
-    ]);
-
-    console.log(`  Seeded ${allUsers.length} users, 7 leave requests, ${seededStudents.length + 1} student profiles.`);
+    console.log(`  Seeded ${allUsers.length} users, ${seededStudents.length} student profiles.`);
 }
 
 module.exports = seedData;
