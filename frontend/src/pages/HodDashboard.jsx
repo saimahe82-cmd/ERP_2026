@@ -43,12 +43,11 @@ const HodDashboard = () => {
 
     const loadRequests = useCallback(async () => {
         try {
-            const [studentRes, facultyRes, overdue, faculty, deptMembers] = await Promise.all([
+            const [studentRes, facultyRes, overdue, faculty] = await Promise.all([
                 leaveService.getRequestsByRole('student'),
                 leaveService.getRequestsByRole('faculty'),
                 leaveService.getOverdueOdProofs(),
                 leaveService.getFacultyList(),
-                leaveService.getUsersByDepartment(),
             ]);
             // Handle requests without requesterRole (backward compatibility)
             const normalizedStudentRes = studentRes.map(r => ({ ...r, requesterRole: r.requesterRole || 'student' }));
@@ -57,11 +56,19 @@ const HodDashboard = () => {
             setFacultyRequests(normalizedFacultyRes);
             setOverdueProofs(overdue);
             setFacultyList(faculty);
-            if (deptMembers && deptMembers.success) {
-                setDepartmentMembers(deptMembers);
-            }
         } catch (err) {
             console.error('Failed to load requests:', err);
+        }
+
+        // Load department members separately so one failure doesn't break everything
+        try {
+            const deptMembers = await leaveService.getUsersByDepartment();
+            if (deptMembers && deptMembers.success) {
+                setDepartmentMembers(deptMembers);
+                console.log('Department members loaded:', deptMembers);
+            }
+        } catch (err) {
+            console.error('Failed to load department members:', err);
         }
     }, []);
 
