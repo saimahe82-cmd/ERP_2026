@@ -2046,9 +2046,9 @@ const FacultyDashboard = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {allRequests.length === 0
+                                {pendingRequests.length === 0
                                     ? <tr><td colSpan="7" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem' }}>No requests found.</td></tr>
-                                    : allRequests.slice(0, 10).map(req => {
+                                    : pendingRequests.slice(0, 10).map(req => {
                                         const days = req.fromDate && req.toDate ? Math.max(1, Math.ceil((new Date(req.toDate) - new Date(req.fromDate)) / 86400000) + 1) : 1;
                                         return (
                                             <tr key={req.id}>

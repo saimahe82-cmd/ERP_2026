@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import db from '../services/api';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 import logo from '../assets/nec-logo.jpeg';
 
 const ODChecker = () => {
@@ -28,6 +29,8 @@ const ODChecker = () => {
         ).sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
         setRequests(allReqs);
     };
+
+    useAutoRefresh(fetchRequests, 120000);
 
     const handleAction = async (id, action) => {
         const r = await db.updateRequest(id, { checkerStatus: action });

@@ -5,6 +5,7 @@ import videoStorage from '../services/videoStorage';
 import logo from '../assets/nec-logo.jpeg';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 
 /* ══════════════════════════════════════════════════════════════
    SHARED SUB-COMPONENTS
@@ -342,6 +343,7 @@ const DashboardView = ({ user, setActivePage }) => {
     }, []);
 
     useEffect(() => { (async () => { await loadData(); })(); }, [loadData]);
+    useAutoRefresh(loadData, 60000);
 
     const handleQuickApply = async (e) => {
         e.preventDefault();
@@ -1167,16 +1169,17 @@ const MyDetailsView = ({ user, setActivePage }) => {
         }));
     };
 
-    useEffect(() => {
-        (async () => {
-            const [statsData, leavesData] = await Promise.all([
-                leaveService.getMyStats(),
-                leaveService.getMyRequests()
-            ]);
-            setStats(statsData);
-            setAllLeaves(leavesData || []);
-        })();
+    const refreshStatsAndLeaves = useCallback(async () => {
+        const [statsData, leavesData] = await Promise.all([
+            leaveService.getMyStats(),
+            leaveService.getMyRequests()
+        ]);
+        setStats(statsData);
+        setAllLeaves(leavesData || []);
     }, []);
+
+    useEffect(() => { refreshStatsAndLeaves(); }, [refreshStatsAndLeaves]);
+    useAutoRefresh(refreshStatsAndLeaves, 60000);
 
     const leaveOnly = allLeaves.filter(r => !r.type?.toLowerCase().includes('od') && !r.type?.toLowerCase().includes('on-duty'));
     const odOnly = allLeaves.filter(r => r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty'));

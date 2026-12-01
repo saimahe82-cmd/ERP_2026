@@ -101,6 +101,22 @@ exports.addRequest = async (req, res) => {
             type: 'info',
         });
 
+        // Float the new student leave request onto the proctor / class faculty dashboards
+        if (proctor?.email && proctor.email !== classFaculty?.email) {
+            await Notification.create({
+                userId: proctor.email,
+                message: `New ${newReq.type} request from ${studentEmail} (${data.fromDate} to ${data.toDate}) awaits your approval.`,
+                type: 'info',
+            });
+        }
+        if (classFaculty?.email && classFaculty.email !== proctor?.email) {
+            await Notification.create({
+                userId: classFaculty.email,
+                message: `New ${newReq.type} request from ${studentEmail} (${data.fromDate} to ${data.toDate}) awaits your approval.`,
+                type: 'info',
+            });
+        }
+
         auditLog('CREATE', newReq.id, user.email, `Created ${newReq.type} request`);
         res.status(201).json({ success: true, request: newReq });
     } catch (err) {
@@ -349,6 +365,10 @@ exports.facultyReject = async (req, res) => {
             return res.status(403).json({ success: false, message: 'Access denied. You are not the proctor or class faculty for this request.' });
         }
 
+        if (!reason || !reason.trim()) {
+            return res.status(400).json({ success: false, message: 'A rejection reason is required.' });
+        }
+
         let updates = {};
         if (isProctor) {
             updates.proctorStatus = 'rejected';
@@ -356,7 +376,7 @@ exports.facultyReject = async (req, res) => {
             updates.classFacultyStatus = 'rejected';
         }
         updates.facultyStatus = 'rejected';
-        if (reason) updates.rejectionReason = reason.trim();
+        updates.rejectionReason = reason.trim();
 
         const updated = await LeaveRequest.findByIdAndUpdate(id, updates, { new: true });
         if (!updated) return res.status(404).json({ success: false, message: 'Request not found.' });

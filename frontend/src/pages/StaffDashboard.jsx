@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 
 const StaffDashboard = () => {
     const { user, logout } = useAuth();
@@ -35,6 +36,7 @@ const StaffDashboard = () => {
     useEffect(() => {
         loadData();
     }, [loadData]);
+    useAutoRefresh(loadData, 120000);
 
     const handleLogout = async () => {
         await logout();
@@ -44,9 +46,9 @@ const StaffDashboard = () => {
     const handleApprove = async (reqId, studentName) => {
         setProcessingId(reqId);
         try {
-            const result = await leaveService.facultyForwardToHod(reqId);
+            const result = await leaveService.facultyApproveLocal(reqId);
             if (result.success) {
-                setSuccessMsg(`Forwarded ${studentName}'s request to HOD`);
+                setSuccessMsg(`Approved ${studentName}'s request`);
             } else {
                 setErrorMsg(result.message || 'Failed to forward request');
             }
@@ -64,9 +66,9 @@ const StaffDashboard = () => {
         if (!window.confirm(`Forward all ${requests.length} pending requests to HOD?`)) return;
         try {
             for (const req of requests) {
-                await leaveService.facultyForwardToHod(req.id);
+                await leaveService.facultyApproveLocal(req.id);
             }
-            setSuccessMsg(`Forwarded all ${requests.length} requests to HOD`);
+            setSuccessMsg(`Approved all ${requests.length} requests`);
             await loadData();
             setTimeout(() => setSuccessMsg(''), 3000);
         } catch (err) {
