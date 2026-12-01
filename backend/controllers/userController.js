@@ -160,3 +160,36 @@ exports.getStudentsForFaculty = async (req, res) => {
         res.status(500).json({ success: false, message: err.message });
     }
 };
+
+exports.getUsersByDepartment = async (req, res) => {
+    try {
+        const hod = await User.findById(req.user.id);
+        if (!hod) return res.status(404).json({ success: false, message: 'HOD not found.' });
+        const hodDepartment = hod?.department?.toLowerCase();
+        if (!hodDepartment) {
+            return res.json({ success: true, students: [], faculty: [], department: null });
+        }
+
+        const [students, faculty] = await Promise.all([
+            User.find({ role: 'student', department: { $regex: new RegExp(`^${hodDepartment}$`, 'i') } })
+                .select('-password -refreshToken -refreshToken')
+                .sort({ name: 1 }),
+            User.find({ role: 'faculty', department: { $regex: new RegExp(`^${hodDepartment}$`, 'i') } })
+                .select('-password -refreshToken -refreshToken')
+                .sort({ name: 1 }),
+        ]);
+
+        res.json({
+            success: true,
+            department: hodDepartment,
+            students,
+            faculty,
+            counts: {
+                students: students.length,
+                faculty: faculty.length,
+            },
+        });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};

@@ -1,3 +1,5 @@
+import { jwtDecode } from 'jwt-decode';
+
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 function getToken() {
@@ -35,7 +37,9 @@ async function apiRequest(endpoint, options = {}) {
 
     const data = await response.json();
     if (!response.ok) {
-        throw new Error(data.message || 'Request failed');
+        const error = new Error(data.message || 'Request failed');
+        error.status = response.status;
+        throw error;
     }
     return data;
 }
@@ -114,7 +118,22 @@ const db = {
         try {
             const data = await apiRequest('/auth/me');
             return data.user;
-        } catch {
+        } catch (err) {
+            // Only a genuine auth failure means "logged out". Transient errors
+            // (429 rate limit, 5xx, network blips) must not destroy the session.
+            if (err.status === 401 || err.status === 404) {
+                clearToken();
+                return null;
+            }
+            // Stay logged in using the claims already stored in the token.
+            try {
+                const decoded = jwtDecode(token);
+                if (decoded.exp && decoded.exp * 1000 > Date.now()) {
+                    return { id: decoded.id, email: decoded.email, role: decoded.role, name: decoded.name };
+                }
+            } catch {
+                // Unreadable token — treat as invalid and clear it below.
+            }
             clearToken();
             return null;
         }
@@ -316,6 +335,11 @@ const db = {
     getFacultyList: async () => {
         const data = await apiRequest('/leaves/faculty-list');
         return data.faculty;
+    },
+
+    getUsersByDepartment: async () => {
+        const data = await apiRequest('/users/by-department');
+        return data;
     },
 
     deleteRequest: async (id) => {

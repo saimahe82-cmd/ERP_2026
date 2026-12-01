@@ -163,6 +163,14 @@ const leaveService = {
         }
     },
 
+    getUsersByDepartment: async () => {
+        try {
+            return await db.getUsersByDepartment();
+        } catch {
+            return { students: [], faculty: [], department: null, counts: { students: 0, faculty: 0 } };
+        }
+    },
+
     deleteRequest: async (requestId) => {
         try {
             await db.deleteRequest(requestId);

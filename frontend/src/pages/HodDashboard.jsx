@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
 import db from '../services/api';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 import logo from '../assets/nec-logo.jpeg';
 import './HodDashboard.css';
 
@@ -35,17 +36,19 @@ const HodDashboard = () => {
     const [studentRequests, setStudentRequests] = useState([]);
     const [facultyRequests, setFacultyRequests] = useState([]);
     const [facultyList, setFacultyList] = useState([]);
+    const [departmentMembers, setDepartmentMembers] = useState({ students: [], faculty: [], department: null, counts: { students: 0, faculty: 0 } });
     const [overdueProofs, setOverdueProofs] = useState([]);
     const [page, setPage] = useState(1);
     const pageSize = 20;
 
     const loadRequests = useCallback(async () => {
         try {
-            const [studentRes, facultyRes, overdue, faculty] = await Promise.all([
+            const [studentRes, facultyRes, overdue, faculty, deptMembers] = await Promise.all([
                 leaveService.getRequestsByRole('student'),
                 leaveService.getRequestsByRole('faculty'),
                 leaveService.getOverdueOdProofs(),
-                leaveService.getFacultyList()
+                leaveService.getFacultyList(),
+                leaveService.getUsersByDepartment(),
             ]);
             // Handle requests without requesterRole (backward compatibility)
             const normalizedStudentRes = studentRes.map(r => ({ ...r, requesterRole: r.requesterRole || 'student' }));
@@ -54,6 +57,9 @@ const HodDashboard = () => {
             setFacultyRequests(normalizedFacultyRes);
             setOverdueProofs(overdue);
             setFacultyList(faculty);
+            if (deptMembers && deptMembers.success) {
+                setDepartmentMembers(deptMembers);
+            }
         } catch (err) {
             console.error('Failed to load requests:', err);
         }
@@ -62,6 +68,7 @@ const HodDashboard = () => {
     useEffect(() => {
         loadRequests();
     }, [loadRequests]);
+    useAutoRefresh(loadRequests, 60000);
 
     const handleLogout = () => {
         logout();
@@ -247,6 +254,55 @@ const HodDashboard = () => {
                             </div>
                         </div>
                     )}
+
+                    {/* ── DEPARTMENT MEMBERS ── */}
+                    {activePage === 'dashboard' && departmentMembers.department && (
+                        <div className="page active">
+                            <h1>Department Members — {departmentMembers.department}</h1>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
+                                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
+                                    <h3 style={{ margin: '0 0 1rem', color: '#1e293b', fontSize: '1.125rem' }}>
+                                        <i className="fas fa-user-graduate" style={{ marginRight: '0.5rem', color: '#3b82f6' }}></i>
+                                        Students ({departmentMembers.counts.students})
+                                    </h3>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                                        {departmentMembers.students.length > 0 ? (
+                                            departmentMembers.students.map(s => (
+                                                <div key={s.email} style={{ background: '#f8fafc', borderRadius: '0.5rem', padding: '0.75rem', border: '1px solid #f1f5f9' }}>
+                                                    <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b' }}>{s.name}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.email}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.registerNo || '—'}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.year || '—'} Year</div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div style={{ fontSize: '0.875rem', color: '#94a3b8', textAlign: 'center', padding: '1rem' }}>No students found</div>
+                                        )}
+                                    </div>
+                                </div>
+                                <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
+                                    <h3 style={{ margin: '0 0 1rem', color: '#1e293b', fontSize: '1.125rem' }}>
+                                        <i className="fas fa-chalkboard-teacher" style={{ marginRight: '0.5rem', color: '#10b981' }}></i>
+                                        Faculty ({departmentMembers.counts.faculty})
+                                    </h3>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                                        {departmentMembers.faculty.length > 0 ? (
+                                            departmentMembers.faculty.map(f => (
+                                                <div key={f.email} style={{ background: '#f8fafc', borderRadius: '0.5rem', padding: '0.75rem', border: '1px solid #f1f5f9' }}>
+                                                    <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b' }}>{f.name}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{f.email}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{f.subject || '—'}</div>
+                                                </div>
+                                            ))
+                                        ) : (
+                                            <div style={{ fontSize: '0.875rem', color: '#94a3b8', textAlign: 'center', padding: '1rem' }}>No faculty found</div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
 
                     {/* ── REQUESTS PAGE ── */}
                     {activePage === 'requests' && (
