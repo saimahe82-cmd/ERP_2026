@@ -158,11 +158,42 @@ router.post('/users', adminAuth, async (req, res) => {
 // ============================================================
 router.delete('/users/:id', adminAuth, async (req, res) => {
     try {
+        if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+            return res.status(400).json({ success: false, message: 'Invalid user ID.' });
+        }
         const user = await User.findByIdAndDelete(req.params.id);
         if (!user) {
             return res.status(404).json({ success: false, message: 'User not found.' });
         }
         res.json({ success: true, message: `User ${user.email} removed successfully.` });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+// ============================================================
+// DELETE /api/admin/users/batch — Remove multiple users (admin only)
+// ============================================================
+router.delete('/users/batch', adminAuth, async (req, res) => {
+    try {
+        const { ids } = req.body;
+        if (!Array.isArray(ids) || ids.length === 0) {
+            return res.status(400).json({ success: false, message: 'No user IDs provided.' });
+        }
+
+        // Validate all IDs are valid MongoDB ObjectIds
+        const invalidIds = ids.filter(id => !/^[0-9a-fA-F]{24}$/.test(id));
+        if (invalidIds.length > 0) {
+            return res.status(400).json({ success: false, message: 'Invalid user ID(s) provided.' });
+        }
+
+        const result = await User.deleteMany({ _id: { $in: ids } });
+
+        res.json({
+            success: true,
+            message: `${result.deletedCount} user(s) removed successfully.`,
+            deletedCount: result.deletedCount,
+        });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }

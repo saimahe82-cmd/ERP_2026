@@ -4,12 +4,26 @@ import { Link, useNavigate } from 'react-router-dom';
 const ADMIN_TOKEN = 'admin-secret-token-change-in-production';
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
+// Canonical department list — value stored in DB is always the short code,
+// so department-wise classification stays consistent (no "cse" / "Computer Science" variants).
+const DEPARTMENTS = [
+    { code: 'CSE', label: 'CSE - Computer Science & Engineering' },
+    { code: 'ECE', label: 'ECE - Electronics & Communication Engineering' },
+    { code: 'EEE', label: 'EEE - Electrical & Electronics Engineering' },
+    { code: 'MECH', label: 'MECH - Mechanical Engineering' },
+    { code: 'CIVIL', label: 'CIVIL - Civil Engineering' },
+    { code: 'IT', label: 'IT - Information Technology' },
+    { code: 'AI&DS', label: 'AI&DS - Artificial Intelligence & Data Science' },
+    { code: 'CSBS', label: 'CSBS - Computer Science & Business Systems' },
+];
+
 const AdminDashboard = () => {
     const [stats, setStats] = useState(null);
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [showAddForm, setShowAddForm] = useState(false);
+    const [selectedUsers, setSelectedUsers] = useState(new Set());
     const navigate = useNavigate();
 
     // Check admin auth on mount
@@ -95,6 +109,7 @@ const AdminDashboard = () => {
             if (data.success) {
                 setShowAddForm(false);
                 e.target.reset();
+                setSelectedUsers(new Set());
                 loadData();
             } else {
                 setError(data.message || 'Failed to create user.');
@@ -104,7 +119,31 @@ const AdminDashboard = () => {
         }
     };
 
+    const toggleSelect = (id) => {
+        const newSet = new Set(selectedUsers);
+        if (newSet.has(id)) {
+            newSet.delete(id);
+        } else {
+            newSet.add(id);
+        }
+        setSelectedUsers(newSet);
+    };
+
+    const toggleSelectAll = () => {
+        if (selectedUsers.size === users.length) {
+            setSelectedUsers(new Set());
+        } else {
+            setSelectedUsers(new Set(users.map(u => u.id || u._id)));
+        }
+    };
+
+    const isAllSelected = users.length > 0 && selectedUsers.size === users.length;
+
     const handleDeleteUser = async (id, email) => {
+        if (!id) {
+            setError('Unable to remove user: missing user ID.');
+            return;
+        }
         if (!window.confirm(`Are you sure you want to remove ${email}?`)) return;
         try {
             setError('');
@@ -112,12 +151,38 @@ const AdminDashboard = () => {
                 method: 'DELETE',
             });
             if (data.success) {
+                setSelectedUsers(new Set());
                 loadData();
             } else {
                 setError(data.message || 'Failed to remove user.');
             }
         } catch (err) {
             setError(err.message || 'Failed to remove user.');
+        }
+    };
+
+    const handleRemoveSelected = async () => {
+        if (selectedUsers.size === 0) return;
+        const selectedList = Array.from(selectedUsers);
+        const confirmed = window.confirm(
+            `Are you sure you want to remove ${selectedUsers.size} selected user(s)? This cannot be undone.`
+        );
+        if (!confirmed) return;
+        try {
+            setError('');
+            const data = await apiFetch('/api/admin/users/batch', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ids: selectedList }),
+            });
+            if (data.success) {
+                setSelectedUsers(new Set());
+                loadData();
+            } else {
+                setError(data.message || 'Failed to remove selected users.');
+            }
+        } catch (err) {
+            setError(err.message || 'Failed to remove selected users.');
         }
     };
 
@@ -165,6 +230,23 @@ const AdminDashboard = () => {
 
     return (
         <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif', maxWidth: '1400px', margin: '0 auto', padding: '2rem' }}>
+            {/* Database Source Indicator */}
+            <div style={{
+                background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '0.75rem',
+                padding: '0.75rem 1rem', marginBottom: '1.5rem', display: 'flex',
+                alignItems: 'center', gap: '0.75rem',
+            }}>
+                <i className="fas fa-database" style={{ color: '#15803d', fontSize: '1.25rem' }}></i>
+                <div>
+                    <div style={{ fontWeight: 700, color: '#166534', fontSize: '0.875rem' }}>
+                        Online Database Connected
+                    </div>
+                    <div style={{ color: '#166534', fontSize: '0.75rem' }}>
+                        All user records are stored in MongoDB Atlas (online database).
+                    </div>
+                </div>
+            </div>
+
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                 <div>
                     <h1 style={{ margin: 0, color: '#1e293b' }}>Admin Panel</h1>
@@ -286,7 +368,12 @@ const AdminDashboard = () => {
                         </div>
                         <div>
                             <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Department</label>
-                            <input name="department" style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
+                            <select name="department" defaultValue="" style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }}>
+                                <option value="">Select department</option>
+                                {DEPARTMENTS.map((dept) => (
+                                    <option key={dept.code} value={dept.code}>{dept.label}</option>
+                                ))}
+                            </select>
                         </div>
                         <div style={{ gridColumn: '1 / -1' }}>
                             <button type="submit" style={{
@@ -302,11 +389,39 @@ const AdminDashboard = () => {
 
             {/* User List */}
             <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
-                <h2 style={{ margin: '0 0 1rem', color: '#1e293b', fontSize: '1.125rem' }}>All Users</h2>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                    <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.125rem' }}>All Users</h2>
+                    {selectedUsers.size > 0 && (
+                        <div style={{
+                            display: 'flex', alignItems: 'center', gap: '0.5rem',
+                            background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '0.5rem',
+                            padding: '0.5rem 1rem',
+                        }}>
+                            <span style={{ color: '#92400e', fontWeight: 600, fontSize: '0.875rem' }}>
+                                {selectedUsers.size} user(s) selected
+                            </span>
+                            <button onClick={handleRemoveSelected} style={{
+                                background: '#ef4444', color: '#fff', border: 'none',
+                                padding: '0.4rem 0.8rem', borderRadius: '0.375rem', fontSize: '0.75rem',
+                                fontWeight: 600, cursor: 'pointer',
+                            }}>
+                                Remove Selected
+                            </button>
+                        </div>
+                    )}
+                </div>
                 <div style={{ overflowX: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
                         <thead>
                             <tr style={{ textAlign: 'left', borderBottom: '2px solid #e2e8f0' }}>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600', width: '40px' }}>
+                                    <input
+                                        type="checkbox"
+                                        checked={isAllSelected}
+                                        onChange={toggleSelectAll}
+                                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                                    />
+                                </th>
                                 <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Name</th>
                                 <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Email</th>
                                 <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Role</th>
@@ -315,29 +430,41 @@ const AdminDashboard = () => {
                             </tr>
                         </thead>
                         <tbody>
-                            {users.map((user) => (
-                                <tr key={user._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{user.name}</td>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{user.email}</td>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>
-                                        <span style={{ display: 'inline-block', padding: '0.125rem 0.5rem', background: '#e0e7ff', color: '#4f46e5', borderRadius: '0.25rem', fontSize: '0.75rem', fontWeight: '600' }}>
-                                            {user.role}
-                                        </span>
-                                    </td>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{user.department || '-'}</td>
-                                    <td style={{ padding: '0.75rem' }}>
-                                        <button onClick={() => handleDeleteUser(user._id, user.email)} style={{
-                                            background: '#ef4444', color: '#fff', border: 'none',
-                                            padding: '0.4rem 0.8rem', borderRadius: '0.375rem', fontSize: '0.75rem',
-                                            fontWeight: '600', cursor: 'pointer',
-                                        }}>
-                                            Remove
-                                        </button>
-                                    </td>
-                                </tr>
-                            ))}
+                            {users.map((user) => {
+                                const id = user.id || user._id;
+                                const isSelected = selectedUsers.has(id);
+                                return (
+                                    <tr key={id} style={{ borderBottom: '1px solid #f1f5f9', background: isSelected ? '#fef3c7' : 'transparent' }}>
+                                        <td style={{ padding: '0.75rem' }}>
+                                            <input
+                                                type="checkbox"
+                                                checked={isSelected}
+                                                onChange={() => toggleSelect(id)}
+                                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
+                                            />
+                                        </td>
+                                        <td style={{ padding: '0.75rem', color: '#334155', fontWeight: isSelected ? 700 : 500 }}>{user.name}</td>
+                                        <td style={{ padding: '0.75rem', color: '#334155' }}>{user.email}</td>
+                                        <td style={{ padding: '0.75rem', color: '#334155' }}>
+                                            <span style={{ display: 'inline-block', padding: '0.125rem 0.5rem', background: '#e0e7ff', color: '#4f46e5', borderRadius: '0.25rem', fontSize: '0.75rem', fontWeight: '600' }}>
+                                                {user.role}
+                                            </span>
+                                        </td>
+                                        <td style={{ padding: '0.75rem', color: '#334155' }}>{user.department || '-'}</td>
+                                        <td style={{ padding: '0.75rem' }}>
+                                            <button onClick={() => handleDeleteUser(id, user.email)} style={{
+                                                background: '#ef4444', color: '#fff', border: 'none',
+                                                padding: '0.4rem 0.8rem', borderRadius: '0.375rem', fontSize: '0.75rem',
+                                                fontWeight: '600', cursor: 'pointer',
+                                            }}>
+                                                Remove
+                                            </button>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                             {users.length === 0 && (
-                                <tr><td colSpan="5" style={{ padding: '1rem', color: '#64748b', textAlign: 'center' }}>No users found</td></tr>
+                                <tr><td colSpan="6" style={{ padding: '1rem', color: '#64748b', textAlign: 'center' }}>No users found</td></tr>
                             )}
                         </tbody>
                     </table>
