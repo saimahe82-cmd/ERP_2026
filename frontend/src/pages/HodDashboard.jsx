@@ -665,47 +665,50 @@ const HodDashboard = () => {
             {/* ── LIST PAGE ── */}
             {activePage === 'list' && (
                 <div className="page active">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                    {/* Page Header */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', paddingBottom: '1rem', borderBottom: '1px solid #f1f5f9' }}>
                         <div>
-                            <h1 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem' }}>
-                                <i className="fas fa-list" style={{ marginRight: '0.5rem', color: '#4f46e5' }}></i>
-                                {listType === 'student' ? 'Student List' : 'Faculty List'}
-                            </h1>
-                            <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.875rem' }}>
-                                {listType === 'student' ? studentList.length : facultyListAll.length} records found
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                                <i className="fas fa-list" style={{ fontSize: '1.5rem', color: '#4f46e5' }}></i>
+                                <h1 style={{ margin: 0, color: '#1e293b', fontSize: '1.5rem', fontWeight: 700 }}>
+                                    {listType === 'student' ? 'Student List' : 'Faculty List'}
+                                </h1>
+                            </div>
+                            <p style={{ color: '#64748b', fontSize: '0.875rem', margin: 0 }}>
+                                {listType === 'student' ? studentList.length : facultyListAll.length} record{listType === 'student' ? studentList.length === 1 || studentList.length === 0 ? '' : 's' : facultyListAll.length === 1 ? '' : 's'} found
                             </p>
                         </div>
                         <button onClick={downloadList} style={{
                             display: 'flex', alignItems: 'center', gap: '0.5rem',
-                            padding: '0.6rem 1.2rem', background: '#10b981', color: '#fff',
-                            border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.875rem',
+                            padding: '0.75rem 1.5rem', background: '#10b981', color: '#fff',
+                            border: 'none', borderRadius: '0.75rem', fontWeight: 600, cursor: 'pointer', fontSize: '0.875rem', boxShadow: '0 4px 6px -1px rgba(16, 185, 129, 0.3)',
                         }}>
                             <i className="fas fa-download"></i> Download CSV
                         </button>
                     </div>
 
-                    {/* Filters */}
-                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <span style={{ fontSize: '0.875rem', color: '#64748b', fontWeight: 600 }}>View:</span>
+                    {/* Filter Cards */}
+                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
+                        <div style={{ flex: 1, minWidth: '250px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>View</label>
                             <select
                                 value={listType}
                                 onChange={(e) => { setListType(e.target.value); setSelectedUser(null); }}
-                                style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', cursor: 'pointer' }}
+                                style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', color: '#334155', cursor: 'pointer', outline: 'none' }}
                             >
-                                <option value="student">Students</option>
-                                <option value="faculty">Faculty</option>
+                                <option value="student">🎓 Students</option>
+                                <option value="faculty">👨‍🏫 Faculty</option>
                             </select>
                         </div>
                         {listType === 'student' && (
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <span style={{ fontSize: '0.875rem', color: '#64748b', fontWeight: 600 }}>Year:</span>
+                            <div style={{ flex: 1, minWidth: '250px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Year</label>
                                 <select
                                     value={listYearFilter}
                                     onChange={(e) => setListYearFilter(e.target.value)}
-                                    style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', cursor: 'pointer' }}
+                                    style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', color: '#334155', cursor: 'pointer', outline: 'none' }}
                                 >
-                                    <option value="all">All Years</option>
+                                    <option value="all">📅 All Years</option>
                                     <option value="1">1st Year</option>
                                     <option value="2">2nd Year</option>
                                     <option value="3">3rd Year</option>
@@ -716,59 +719,80 @@ const HodDashboard = () => {
                     </div>
 
                     {/* List Table */}
-                    <div className="card table-card">
-                        <div className="card-content" style={{ padding: '1.5rem' }}>
+                    <div className="card table-card" style={{ border: '1px solid #e2e8f0', borderRadius: '1rem', overflow: 'hidden', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                        <div style={{ padding: '1.5rem' }}>
                             {(listType === 'student' ? studentList : facultyListAll).length === 0 ? (
-                                <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                                    <i className="fas fa-users" style={{ fontSize: '2rem', marginBottom: '0.5rem', display: 'block' }}></i>
-                                    <p>No {listType} found.</p>
+                                <div style={{ textAlign: 'center', padding: '4rem 2rem', color: '#94a3b8' }}>
+                                    <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>
+                                        {listType === 'student' ? '🎓' : '👨‍🏫'}
+                                    </div>
+                                    <h3 style={{ margin: '0 0 0.5rem', color: '#334155', fontSize: '1.125rem', fontWeight: 600 }}>
+                                        No {listType === 'student' ? 'students' : 'faculty'} found
+                                    </h3>
+                                    <p style={{ margin: 0, color: '#64748b', fontSize: '0.875rem' }}>
+                                        {listType === 'student' ? 'No student records match your current filters.' : 'No faculty records found in your department.'}
+                                    </p>
                                 </div>
                             ) : (
-                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                                    <thead>
-                                        <tr style={{ background: '#f8fafc' }}>
-                                            {listType === 'student'
-                                                ? ['Name', 'Email', 'Register No', 'Department', 'Year', 'Action'].map(h => (
-                                                    <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>{h}</th>
-                                                ))
-                                                : ['Name', 'Email', 'Department', 'Subject', 'Action'].map(h => (
-                                                    <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>{h}</th>
-                                                ))}
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        {(listType === 'student' ? studentList : facultyListAll).map((user) => (
-                                            <tr key={user.id || user._id} style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer', onClick: () => openUserDetail(user) }}>
-                                                {listType === 'student' ? (
-                                                    <>
-                                                        <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b' }}>{user.name}</td>
-                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.email}</td>
-                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.registerNo || '-'}</td>
-                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.department || '-'}</td>
-                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{getYearLabel(user.year) || '-'}</td>
-                                                        <td style={{ padding: '1rem' }}>
-                                                            <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem' }}>
-                                                                View Details
-                                                            </button>
-                                                        </td>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b' }}>{user.name}</td>
-                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.email}</td>
-                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.department || '-'}</td>
-                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.subject || '-'}</td>
-                                                        <td style={{ padding: '1rem' }}>
-                                                            <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem' }}>
-                                                                View Details
-                                                            </button>
-                                                        </td>
-                                                    </>
-                                                )}
+                                <div style={{ overflowX: 'auto' }}>
+                                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                                        <thead>
+                                            <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
+                                                {listType === 'student'
+                                                    ? ['Name', 'Email', 'Register No', 'Department', 'Year', 'Action'].map(h => (
+                                                        <th key={h} style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
+                                                    ))
+                                                    : ['Name', 'Email', 'Department', 'Subject', 'Action'].map(h => (
+                                                        <th key={h} style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
+                                                    ))}
                                             </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
+                                        </thead>
+                                        <tbody>
+                                            {(listType === 'student' ? studentList : facultyListAll).map((user, idx) => (
+                                                <tr key={user.id || user._id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.2s', cursor: 'pointer' }}>
+                                                    {listType === 'student' ? (
+                                                        <>
+                                                            <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>{user.name}</td>
+                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.email}</td>
+                                                            <td style={{ padding: '1rem', color: '#334155', fontSize: '0.8125rem', fontWeight: 500 }}>{user.registerNo || '-'}</td>
+                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.department || '-'}</td>
+                                                            <td style={{ padding: '1rem' }}>
+                                                                <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', background: '#e0e7ff', color: '#4f46e5', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600 }}>
+                                                                    {getYearLabel(user.year) || '-'}
+                                                                </span>
+                                                            </td>
+                                                            <td style={{ padding: '1rem' }}>
+                                                                <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} style={{
+                                                                    display: 'flex', alignItems: 'center', gap: '0.4rem',
+                                                                    padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff',
+                                                                    border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
+                                                                }}>
+                                                                    <i className="fas fa-eye" style={{ fontSize: '0.75rem' }}></i> View
+                                                                </button>
+                                                            </td>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>{user.name}</td>
+                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.email}</td>
+                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.department || '-'}</td>
+                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.subject || '-'}</td>
+                                                            <td style={{ padding: '1rem' }}>
+                                                                <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} style={{
+                                                                    display: 'flex', alignItems: 'center', gap: '0.4rem',
+                                                                    padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff',
+                                                                    border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
+                                                                }}>
+                                                                    <i className="fas fa-eye" style={{ fontSize: '0.75rem' }}></i> View
+                                                                </button>
+                                                            </td>
+                                                        </>
+                                                    )}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
                             )}
                         </div>
                     </div>
@@ -777,59 +801,70 @@ const HodDashboard = () => {
 
             {/* ── USER DETAIL MODAL ── */}
             {showDetailModal && selectedUser && (
-                <div className="modal-overlay" onClick={closeUserDetail}>
-                    <div className="modal" onClick={e => e.stopPropagation()}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                            <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem' }}>
-                                {listType === 'student' ? 'Student Details' : 'Faculty Details'}
-                            </h2>
-                            <button onClick={closeUserDetail} className="btn btn-ghost">✕</button>
+                <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 500, backdropFilter: 'blur(8px)', animation: 'fadeIn 0.3s ease' }} onClick={closeUserDetail}>
+                    <div className="modal" style={{ background: '#fff', borderRadius: '1.25rem', width: '90%', maxWidth: '600px', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', animation: 'slideUp 0.3s ease' }} onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                                <i className={listType === 'student' ? 'fas fa-user-graduate' : 'fas fa-chalkboard-teacher'} style={{ fontSize: '1.25rem', color: listType === 'student' ? '#3b82f6' : '#10b981' }}></i>
+                                <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem', fontWeight: 700 }}>
+                                    {listType === 'student' ? 'Student Details' : 'Faculty Details'}
+                                </h2>
+                            </div>
+                            <button onClick={closeUserDetail} style={{
+                                width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '1rem',
+                            }}>✕</button>
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Name</label>
-                                <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.name}</p>
+                                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Name</label>
+                                <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.name}</p>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Email</label>
-                                <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.email}</p>
+                                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Email</label>
+                                <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.email}</p>
                             </div>
                             {listType === 'student' && (
                                 <>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Register No</label>
-                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.registerNo || '-'}</p>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Register No</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.registerNo || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Department</label>
-                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.department || '-'}</p>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Department</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.department || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Year</label>
-                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{getYearLabel(selectedUser.year) || '-'}</p>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Year</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{getYearLabel(selectedUser.year) || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Phone</label>
-                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.phone || '-'}</p>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Phone</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.phone || '-'}</p>
                                     </div>
                                 </>
                             )}
                             {listType === 'faculty' && (
                                 <>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Department</label>
-                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.department || '-'}</p>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Department</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.department || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Subject</label>
-                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.subject || '-'}</p>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Subject</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.subject || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Phone</label>
-                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.phone || '-'}</p>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Phone</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.phone || '-'}</p>
                                     </div>
                                 </>
                             )}
+                        </div>
+                        <div style={{ padding: '1rem 1.75rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end' }}>
+                            <button onClick={closeUserDetail} style={{
+                                padding: '0.6rem 1.5rem', background: '#f8fafc', color: '#475569',
+                                border: '1px solid #e2e8f0', borderRadius: '0.5rem', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer',
+                            }}>Close</button>
                         </div>
                     </div>
                 </div>
