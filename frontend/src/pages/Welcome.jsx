@@ -19,6 +19,11 @@ const Welcome = () => {
                     <h2>Staff</h2>
                     <span>Faculty & Administration access</span>
                 </Link>
+                <Link to="/admin" className="card" style={{ background: 'var(--accent, #dc2626)', color: '#fff' }}>
+                    <i className="fas fa-user-shield"></i>
+                    <h2>Admin</h2>
+                    <span>Administrator access only</span>
+                </Link>
             </div>
         </div>
     );
