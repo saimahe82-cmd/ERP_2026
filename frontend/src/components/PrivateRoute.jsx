@@ -49,6 +49,8 @@ const PrivateRoute = ({ children, roles }) => {
                 return <Navigate to="/hod-dashboard" replace />;
             case 'od_checker':
                 return <Navigate to="/od-checker" replace />;
+            case 'admin':
+                return <Navigate to="/admin-dashboard" replace />;
             default:
                 return <Navigate to="/" replace />;
         }

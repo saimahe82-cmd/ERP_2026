@@ -122,12 +122,6 @@ const FacultyLogin = () => {
                             ) : 'Sign In'}
                         </button>
                     </form>
-
-
-
-                    <div className="form-footer" style={{ textAlign: 'center', marginTop: '2rem' }}>
-                        Don't have an account? <Link to="/staff-signup">Create account</Link>
-                    </div>
                 </div>
             </div>
         </div>

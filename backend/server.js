@@ -10,6 +10,7 @@ const errorHandler = require('./middleware/errorHandler');
 const seedData = require('./utils/seedData');
 
 const authRoutes = require('./routes/auth');
+const adminRoutes = require('./routes/admin');
 const userRoutes = require('./routes/users');
 const leaveRoutes = require('./routes/leaves');
 const notificationRoutes = require('./routes/notifications');
@@ -48,9 +49,6 @@ app.use('/api/', generalLimiter);
 app.use('/api/auth/student-login', authLimiter);
 app.use('/api/auth/faculty-login', authLimiter);
 app.use('/api/auth/hod-login', authLimiter);
-app.use('/api/auth/student-signup', authLimiter);
-app.use('/api/auth/staff-signup', authLimiter);
-app.use('/api/auth/hod-signup', authLimiter);
 
 // Request timeout
 app.use((req, res, next) => {
@@ -75,6 +73,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/notifications', notificationRoutes);

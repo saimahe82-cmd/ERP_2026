@@ -1,0 +1,330 @@
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+
+const ADMIN_TOKEN = 'admin-secret-token-change-in-production';
+
+const AdminDashboard = () => {
+    const [stats, setStats] = useState(null);
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [showAddForm, setShowAddForm] = useState(false);
+    const navigate = useNavigate();
+
+    // Check admin auth on mount
+    useEffect(() => {
+        const token = localStorage.getItem('admin_token');
+        if (!token || localStorage.getItem('is_admin') !== 'true') {
+            navigate('/admin');
+            return;
+        }
+        loadData();
+    }, [navigate]);
+
+    const loadData = async () => {
+        try {
+            const token = localStorage.getItem('admin_token');
+            const [statsRes, usersRes] = await Promise.all([
+                fetch('http://localhost:5000/api/admin/stats', {
+                    headers: { Authorization: `Bearer ${token}` },
+                }),
+                fetch('http://localhost:5000/api/admin/users', {
+                    headers: { Authorization: `Bearer ${token}` },
+                }),
+            ]);
+
+            const statsData = await statsRes.json();
+            const usersData = await usersRes.json();
+
+            if (statsData.success) setStats(statsData.stats);
+            if (usersData.success) setUsers(usersData.users);
+        } catch (err) {
+            setError(err.message || 'Failed to load data.');
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleAddUser = async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const userData = {
+            name: formData.get('name'),
+            email: formData.get('email'),
+            password: formData.get('password'),
+            role: formData.get('role'),
+            department: formData.get('department'),
+            registerNo: formData.get('registerNo') || '',
+            year: formData.get('year') || '',
+            phone: formData.get('phone') || '',
+            subject: formData.get('subject') || '',
+        };
+
+        try {
+            const token = localStorage.getItem('admin_token');
+            const res = await fetch('http://localhost:5000/api/admin/users', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify(userData),
+            });
+            const data = await res.json();
+            if (data.success) {
+                setShowAddForm(false);
+                e.target.reset();
+                loadData();
+            } else {
+                setError(data.message || 'Failed to create user.');
+            }
+        } catch (err) {
+            setError(err.message || 'Failed to create user.');
+        }
+    };
+
+    const handleDeleteUser = async (id, email) => {
+        if (!window.confirm(`Are you sure you want to remove ${email}?`)) return;
+        try {
+            const token = localStorage.getItem('admin_token');
+            const res = await fetch(`http://localhost:5000/api/admin/users/${id}`, {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await res.json();
+            if (data.success) {
+                loadData();
+            } else {
+                setError(data.message || 'Failed to remove user.');
+            }
+        } catch (err) {
+            setError(err.message || 'Failed to remove user.');
+        }
+    };
+
+    const handleExport = async () => {
+        try {
+            const token = localStorage.getItem('admin_token');
+            const res = await fetch('http://localhost:5000/api/admin/export', {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const blob = await res.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `users-${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        } catch (err) {
+            setError(err.message || 'Failed to export data.');
+        }
+    };
+
+    const logout = () => {
+        localStorage.removeItem('admin_token');
+        localStorage.removeItem('is_admin');
+        navigate('/admin');
+    };
+
+    if (loading) {
+        return (
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+                <div className="loading-spinner" style={{
+                    width: '40px', height: '40px', border: '4px solid #e2e8f0',
+                    borderTopColor: '#4f46e5', borderRadius: '50%',
+                    animation: 'spin 0.8s linear infinite',
+                }}></div>
+            </div>
+        );
+    }
+
+    const byRole = stats?.byRole || {};
+    const byDept = stats?.byDepartment || [];
+
+    return (
+        <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif', maxWidth: '1400px', margin: '0 auto', padding: '2rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+                <div>
+                    <h1 style={{ margin: 0, color: '#1e293b' }}>Admin Panel</h1>
+                    <p style={{ color: '#64748b', margin: '0.25rem 0 0' }}>Manage students, faculty, and HOD accounts</p>
+                </div>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button onClick={handleExport} style={{
+                        padding: '0.6rem 1rem', background: '#10b981', color: '#fff',
+                        border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer',
+                    }}>
+                        <i className="fas fa-download"></i> Export CSV
+                    </button>
+                    <button onClick={logout} style={{
+                        padding: '0.6rem 1rem', background: '#ef4444', color: '#fff',
+                        border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer',
+                    }}>
+                        <i className="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </div>
+            </div>
+
+            {error && (
+                <div style={{
+                    background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)',
+                    color: '#ef4444', padding: '0.75rem 1rem', borderRadius: '0.5rem',
+                    marginBottom: '1.5rem', fontSize: '0.875rem',
+                }}>
+                    <i className="fas fa-exclamation-circle"></i> {error}
+                </div>
+            )}
+
+            {/* Stats Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>Students</h3>
+                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#3b82f6' }}>{byRole.student || 0}</p>
+                </div>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>Faculty</h3>
+                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#10b981' }}>{byRole.faculty || 0}</p>
+                </div>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>HOD</h3>
+                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#f59e0b' }}>{byRole.hod || 0}</p>
+                </div>
+                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
+                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>Total Users</h3>
+                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#6366f1' }}>{stats?.total || 0}</p>
+                </div>
+            </div>
+
+            {/* Department Breakdown */}
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem', marginBottom: '2rem' }}>
+                <h2 style={{ margin: '0 0 1rem', color: '#1e293b', fontSize: '1.125rem' }}>Users by Department</h2>
+                <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                        <thead>
+                            <tr style={{ textAlign: 'left', borderBottom: '2px solid #e2e8f0' }}>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Department</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Total</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Students</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Faculty</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>HOD</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>OD Checker</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {byDept.map((dept) => (
+                                <tr key={dept._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept._id || 'Unassigned'}</td>
+                                    <td style={{ padding: '0.75rem', color: '#334155', fontWeight: '600' }}>{dept.total}</td>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.students}</td>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.faculty}</td>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.hod}</td>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.od_checker}</td>
+                                </tr>
+                            ))}
+                            {byDept.length === 0 && (
+                                <tr><td colSpan="6" style={{ padding: '1rem', color: '#64748b', textAlign: 'center' }}>No department data</td></tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {/* Add User Form */}
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem', marginBottom: '2rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                    <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.125rem' }}>Add New User</h2>
+                    <button onClick={() => setShowAddForm(!showAddForm)} style={{
+                        padding: '0.5rem 1rem', background: '#6366f1', color: '#fff',
+                        border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.875rem',
+                    }}>
+                        {showAddForm ? 'Hide Form' : 'Add User'}
+                    </button>
+                </div>
+                {showAddForm && (
+                    <form onSubmit={handleAddUser} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+                        <div>
+                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Full Name</label>
+                            <input name="name" required style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
+                        </div>
+                        <div>
+                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Email</label>
+                            <input name="email" type="email" required style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
+                        </div>
+                        <div>
+                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Password</label>
+                            <input name="password" type="password" required style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
+                        </div>
+                        <div>
+                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Role</label>
+                            <select name="role" style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }}>
+                                <option value="student">Student</option>
+                                <option value="faculty">Faculty</option>
+                                <option value="hod">HOD</option>
+                                <option value="od_checker">OD Checker</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Department</label>
+                            <input name="department" style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
+                        </div>
+                        <div style={{ gridColumn: '1 / -1' }}>
+                            <button type="submit" style={{
+                                padding: '0.6rem 1.2rem', background: '#10b981', color: '#fff',
+                                border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer',
+                            }}>
+                                Create User
+                            </button>
+                        </div>
+                    </form>
+                )}
+            </div>
+
+            {/* User List */}
+            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
+                <h2 style={{ margin: '0 0 1rem', color: '#1e293b', fontSize: '1.125rem' }}>All Users</h2>
+                <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                        <thead>
+                            <tr style={{ textAlign: 'left', borderBottom: '2px solid #e2e8f0' }}>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Name</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Email</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Role</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Department</th>
+                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {users.map((user) => (
+                                <tr key={user._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{user.name}</td>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{user.email}</td>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>
+                                        <span style={{ display: 'inline-block', padding: '0.125rem 0.5rem', background: '#e0e7ff', color: '#4f46e5', borderRadius: '0.25rem', fontSize: '0.75rem', fontWeight: '600' }}>
+                                            {user.role}
+                                        </span>
+                                    </td>
+                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{user.department || '-'}</td>
+                                    <td style={{ padding: '0.75rem' }}>
+                                        <button onClick={() => handleDeleteUser(user._id, user.email)} style={{
+                                            background: '#ef4444', color: '#fff', border: 'none',
+                                            padding: '0.4rem 0.8rem', borderRadius: '0.375rem', fontSize: '0.75rem',
+                                            fontWeight: '600', cursor: 'pointer',
+                                        }}>
+                                            Remove
+                                        </button>
+                                    </td>
+                                </tr>
+                            ))}
+                            {users.length === 0 && (
+                                <tr><td colSpan="5" style={{ padding: '1rem', color: '#64748b', textAlign: 'center' }}>No users found</td></tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default AdminDashboard;

@@ -84,12 +84,6 @@ const StudentLogin = () => {
                     ) : 'Sign In'}
                 </button>
             </form>
-
-
-
-            <div className="form-footer">
-                Don't have an account? <Link to="/student-signup">Sign up here</Link>
-            </div>
         </div>
     );
 };

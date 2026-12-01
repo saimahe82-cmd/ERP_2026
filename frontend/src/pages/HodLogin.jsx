@@ -84,12 +84,6 @@ const HodLogin = () => {
                     ) : 'Sign In'}
                 </button>
             </form>
-
-
-
-            <div className="form-footer">
-                Don't have an account? <Link to="/hod-signup">Sign up here</Link>
-            </div>
         </div>
     );
 };
