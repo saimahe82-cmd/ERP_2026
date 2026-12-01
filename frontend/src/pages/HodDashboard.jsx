@@ -718,7 +718,7 @@ const HodDashboard = () => {
                     {/* List Table */}
                     <div className="card table-card">
                         <div className="card-content" style={{ padding: '1.5rem' }}>
-                            {listType === 'student' ? studentList : facultyListAll}.length === 0 ? (
+                            {(listType === 'student' ? studentList : facultyListAll).length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
                                     <i className="fas fa-users" style={{ fontSize: '2rem', marginBottom: '0.5rem', display: 'block' }}></i>
                                     <p>No {listType} found.</p>
