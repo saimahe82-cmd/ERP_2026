@@ -342,6 +342,20 @@ const db = {
         return data;
     },
 
+    getAllStudents: async (params = {}) => {
+        const query = new URLSearchParams(params).toString();
+        const endpoint = `/users/all-students${query ? '?' + query : ''}`;
+        const data = await apiRequest(endpoint);
+        return data;
+    },
+
+    getAllFaculty: async (params = {}) => {
+        const query = new URLSearchParams(params).toString();
+        const endpoint = `/users/all-faculty${query ? '?' + query : ''}`;
+        const data = await apiRequest(endpoint);
+        return data;
+    },
+
     deleteRequest: async (id) => {
         await apiRequest(`/leaves/${id}`, { method: 'DELETE' });
         return { success: true };

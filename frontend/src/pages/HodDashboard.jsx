@@ -41,6 +41,14 @@ const HodDashboard = () => {
     const [page, setPage] = useState(1);
     const pageSize = 20;
 
+    // List page state
+    const [listType, setListType] = useState('student'); // 'student' | 'faculty'
+    const [listYearFilter, setListYearFilter] = useState('all'); // 'all' | '1' | '2' | '3' | '4'
+    const [studentList, setStudentList] = useState([]);
+    const [facultyListAll, setFacultyListAll] = useState([]);
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [showDetailModal, setShowDetailModal] = useState(false);
+
     const loadRequests = useCallback(async () => {
         try {
             const [studentRes, facultyRes, overdue, faculty] = await Promise.all([
@@ -72,14 +80,92 @@ const HodDashboard = () => {
         }
     }, []);
 
+    const loadListData = useCallback(async () => {
+        try {
+            if (listType === 'student') {
+                const params: any = {};
+                if (listYearFilter !== 'all') params.year = listYearFilter;
+                const data = await leaveService.getAllStudents(params);
+                if (data && data.success) {
+                    setStudentList(data.students || []);
+                }
+            } else {
+                const data = await leaveService.getAllFaculty();
+                if (data && data.success) {
+                    setFacultyListAll(data.faculty || []);
+                }
+            }
+        } catch (err) {
+            console.error('Failed to load list data:', err);
+        }
+    }, [listType, listYearFilter]);
+
     useEffect(() => {
         loadRequests();
     }, [loadRequests]);
     useAutoRefresh(loadRequests, 60000);
 
+    useEffect(() => {
+        loadListData();
+    }, [loadListData]);
+
     const handleLogout = () => {
         logout();
         navigate('/');
+    };
+
+    const showNotification = (msg) => {
+        alert(msg);
+    };
+
+    const openUserDetail = (user) => {
+        setSelectedUser(user);
+        setShowDetailModal(true);
+    };
+
+    const closeUserDetail = () => {
+        setSelectedUser(null);
+        setShowDetailModal(false);
+    };
+
+    const downloadList = () => {
+        const list = listType === 'student' ? studentList : facultyListAll;
+        if (!list || list.length === 0) {
+            showNotification('⚠️ No data to download.');
+            return;
+        }
+
+        const headers = listType === 'student'
+            ? ['Name', 'Email', 'Register No', 'Department', 'Year', 'Phone']
+            : ['Name', 'Email', 'Department', 'Subject', 'Phone'];
+
+        const rows = list.map(u => [
+            u.name || '',
+            u.email || '',
+            listType === 'student' ? (u.registerNo || '') : (u.department || ''),
+            listType === 'student' ? (u.year || '') : (u.subject || ''),
+            listType === 'student' ? (u.phone || '') : (u.phone || ''),
+        ]);
+
+        const csvContent = [
+            headers.join(','),
+            ...rows.map(r => r.map(f => `"${String(f).replace(/"/g, '""')}"`).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${listType}-list-${new Date().toISOString().split('T')[0]}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    };
+
+    const getYearLabel = (year) => {
+        const labels: Record<string, string> = { '1': '1st Year', '2': '2nd Year', '3': '3rd Year', '4': '4th Year' };
+        return labels[year] || year;
     };
 
     const openModal = (id) => {
@@ -164,6 +250,14 @@ const HodDashboard = () => {
                             <polyline points="14 2 14 8 20 8" />
                         </svg>
                         Leave Requests
+                    </button>
+                    <button className={activePage === 'list' ? 'active' : ''} onClick={() => setActivePage('list')}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                            <line x1="3" y1="9" x2="21" y2="9" />
+                            <line x1="9" y1="21" x2="9" y2="21" />
+                        </svg>
+                        List
                     </button>
                 </div>
                 <div style={{ marginTop: 'auto', padding: '16px 8px' }}>
@@ -563,6 +657,179 @@ const HodDashboard = () => {
 
                         <div className="modal-actions" style={{ marginTop: '16px' }}>
                             <button className="btn btn-ghost" onClick={closeModal} style={{ marginLeft: 'auto' }}>Close</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── LIST PAGE ── */}
+            {activePage === 'list' && (
+                <div className="page active">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                        <div>
+                            <h1 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem' }}>
+                                <i className="fas fa-list" style={{ marginRight: '0.5rem', color: '#4f46e5' }}></i>
+                                {listType === 'student' ? 'Student List' : 'Faculty List'}
+                            </h1>
+                            <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontSize: '0.875rem' }}>
+                                {listType === 'student' ? studentList.length : facultyListAll.length} records found
+                            </p>
+                        </div>
+                        <button onClick={downloadList} style={{
+                            display: 'flex', alignItems: 'center', gap: '0.5rem',
+                            padding: '0.6rem 1.2rem', background: '#10b981', color: '#fff',
+                            border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.875rem',
+                        }}>
+                            <i className="fas fa-download"></i> Download CSV
+                        </button>
+                    </div>
+
+                    {/* Filters */}
+                    <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <span style={{ fontSize: '0.875rem', color: '#64748b', fontWeight: 600 }}>View:</span>
+                            <select
+                                value={listType}
+                                onChange={(e) => { setListType(e.target.value); setSelectedUser(null); }}
+                                style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', cursor: 'pointer' }}
+                            >
+                                <option value="student">Students</option>
+                                <option value="faculty">Faculty</option>
+                            </select>
+                        </div>
+                        {listType === 'student' && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <span style={{ fontSize: '0.875rem', color: '#64748b', fontWeight: 600 }}>Year:</span>
+                                <select
+                                    value={listYearFilter}
+                                    onChange={(e) => setListYearFilter(e.target.value)}
+                                    style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', cursor: 'pointer' }}
+                                >
+                                    <option value="all">All Years</option>
+                                    <option value="1">1st Year</option>
+                                    <option value="2">2nd Year</option>
+                                    <option value="3">3rd Year</option>
+                                    <option value="4">4th Year</option>
+                                </select>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* List Table */}
+                    <div className="card table-card">
+                        <div className="card-content" style={{ padding: '1.5rem' }}>
+                            {listType === 'student' ? studentList : facultyListAll}.length === 0 ? (
+                                <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
+                                    <i className="fas fa-users" style={{ fontSize: '2rem', marginBottom: '0.5rem', display: 'block' }}></i>
+                                    <p>No {listType} found.</p>
+                                </div>
+                            ) : (
+                                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                    <thead>
+                                        <tr style={{ background: '#f8fafc' }}>
+                                            {listType === 'student'
+                                                ? ['Name', 'Email', 'Register No', 'Department', 'Year', 'Action'].map(h => (
+                                                    <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>{h}</th>
+                                                ))
+                                                : ['Name', 'Email', 'Department', 'Subject', 'Action'].map(h => (
+                                                    <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>{h}</th>
+                                                ))}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {(listType === 'student' ? studentList : facultyListAll).map((user) => (
+                                            <tr key={user.id || user._id} style={{ borderBottom: '1px solid #f1f5f9', cursor: 'pointer', onClick: () => openUserDetail(user) }}>
+                                                {listType === 'student' ? (
+                                                    <>
+                                                        <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b' }}>{user.name}</td>
+                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.email}</td>
+                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.registerNo || '-'}</td>
+                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.department || '-'}</td>
+                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{getYearLabel(user.year) || '-'}</td>
+                                                        <td style={{ padding: '1rem' }}>
+                                                            <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem' }}>
+                                                                View Details
+                                                            </button>
+                                                        </td>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b' }}>{user.name}</td>
+                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.email}</td>
+                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.department || '-'}</td>
+                                                        <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.875rem' }}>{user.subject || '-'}</td>
+                                                        <td style={{ padding: '1rem' }}>
+                                                            <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} className="btn btn-ghost" style={{ padding: '0.4rem 0.8rem' }}>
+                                                                View Details
+                                                            </button>
+                                                        </td>
+                                                    </>
+                                                )}
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── USER DETAIL MODAL ── */}
+            {showDetailModal && selectedUser && (
+                <div className="modal-overlay" onClick={closeUserDetail}>
+                    <div className="modal" onClick={e => e.stopPropagation()}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+                            <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem' }}>
+                                {listType === 'student' ? 'Student Details' : 'Faculty Details'}
+                            </h2>
+                            <button onClick={closeUserDetail} className="btn btn-ghost">✕</button>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Name</label>
+                                <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.name}</p>
+                            </div>
+                            <div>
+                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Email</label>
+                                <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.email}</p>
+                            </div>
+                            {listType === 'student' && (
+                                <>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Register No</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.registerNo || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Department</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.department || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Year</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{getYearLabel(selectedUser.year) || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Phone</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.phone || '-'}</p>
+                                    </div>
+                                </>
+                            )}
+                            {listType === 'faculty' && (
+                                <>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Department</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.department || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Subject</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.subject || '-'}</p>
+                                    </div>
+                                    <div>
+                                        <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', marginBottom: '0.25rem' }}>Phone</label>
+                                        <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{selectedUser.phone || '-'}</p>
+                                    </div>
+                                </>
+                            )}
                         </div>
                     </div>
                 </div>

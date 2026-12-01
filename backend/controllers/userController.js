@@ -193,3 +193,32 @@ exports.getUsersByDepartment = async (req, res) => {
         res.status(500).json({ success: false, message: err.message });
     }
 };
+
+exports.getAllStudents = async (req, res) => {
+    try {
+        const { year, department } = req.query;
+        const query = { role: 'student' };
+        if (year) query.year = year;
+        if (department) query.department = department;
+        const students = await User.find(query)
+            .select('-password -refreshToken -passwordResetToken -passwordResetExpires -__v')
+            .sort({ year: 1, name: 1 });
+        res.json({ success: true, students, count: students.length });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+exports.getAllFaculty = async (req, res) => {
+    try {
+        const { department } = req.query;
+        const query = { role: 'faculty' };
+        if (department) query.department = department;
+        const faculty = await User.find(query)
+            .select('-password -refreshToken -passwordResetToken -passwordResetExpires -__v')
+            .sort({ name: 1 });
+        res.json({ success: true, faculty, count: faculty.length });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};

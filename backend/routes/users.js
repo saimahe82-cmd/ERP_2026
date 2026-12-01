@@ -11,5 +11,7 @@ router.put('/:id', authMiddleware, roleMiddleware('faculty', 'hod'), userControl
 router.post('/link-student', authMiddleware, roleMiddleware('faculty', 'hod'), userController.linkStudentByEmail);
 router.get('/students/:facultyEmail/:type', authMiddleware, roleMiddleware('faculty', 'hod'), userController.getStudentsForFaculty);
 router.get('/by-department', authMiddleware, roleMiddleware('hod'), userController.getUsersByDepartment);
+router.get('/all-students', authMiddleware, roleMiddleware('hod'), userController.getAllStudents);
+router.get('/all-faculty', authMiddleware, roleMiddleware('hod'), userController.getAllFaculty);
 
 module.exports = router;

@@ -171,6 +171,22 @@ const leaveService = {
         }
     },
 
+    getAllStudents: async (params = {}) => {
+        try {
+            return await db.getAllStudents(params);
+        } catch {
+            return { success: true, students: [], count: 0 };
+        }
+    },
+
+    getAllFaculty: async (params = {}) => {
+        try {
+            return await db.getAllFaculty(params);
+        } catch {
+            return { success: true, faculty: [], count: 0 };
+        }
+    },
+
     deleteRequest: async (requestId) => {
         try {
             await db.deleteRequest(requestId);
