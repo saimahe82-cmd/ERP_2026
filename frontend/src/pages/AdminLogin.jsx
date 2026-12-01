@@ -5,6 +5,7 @@ import logo from '../assets/nec-logo.jpeg';
 const ADMIN_USERNAME = 'mahe';
 const ADMIN_PASSWORD = 'maheasadmin';
 const ADMIN_TOKEN = 'admin-secret-token-change-in-production';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const AdminLogin = () => {
     const [username, setUsername] = useState('');
@@ -19,13 +20,19 @@ const AdminLogin = () => {
         setIsLoading(true);
 
         try {
-            const response = await fetch('http://localhost:5000/api/admin/login', {
+            const response = await fetch(`${API_BASE_URL}/admin/login`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ username, password }),
             });
 
-            const data = await response.json();
+            let data;
+            const contentType = response.headers.get('content-type');
+            if (contentType && contentType.includes('application/json')) {
+                data = await response.json();
+            } else {
+                throw new Error(`Server error (${response.status}): ${response.statusText}`);
+            }
 
             if (response.ok && data.success) {
                 // Store admin token in localStorage

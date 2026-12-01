@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
 const ADMIN_TOKEN = 'admin-secret-token-change-in-production';
+const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const AdminDashboard = () => {
     const [stats, setStats] = useState(null);
@@ -21,20 +22,38 @@ const AdminDashboard = () => {
         loadData();
     }, [navigate]);
 
+    const apiFetch = async (endpoint, options = {}) => {
+        const token = localStorage.getItem('admin_token');
+        const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+            ...options,
+            headers: {
+                ...(options.headers || {}),
+                Authorization: `Bearer ${token}`,
+            },
+        });
+
+        let data;
+        const contentType = res.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+            data = await res.json();
+        } else {
+            throw new Error(`Server error (${res.status}): ${res.statusText}`);
+        }
+
+        if (!res.ok) {
+            throw new Error(data.message || `Request failed (${res.status})`);
+        }
+        return data;
+    };
+
     const loadData = async () => {
         try {
-            const token = localStorage.getItem('admin_token');
-            const [statsRes, usersRes] = await Promise.all([
-                fetch('http://localhost:5000/api/admin/stats', {
-                    headers: { Authorization: `Bearer ${token}` },
-                }),
-                fetch('http://localhost:5000/api/admin/users', {
-                    headers: { Authorization: `Bearer ${token}` },
-                }),
+            setLoading(true);
+            setError('');
+            const [statsData, usersData] = await Promise.all([
+                apiFetch('/admin/stats'),
+                apiFetch('/admin/users'),
             ]);
-
-            const statsData = await statsRes.json();
-            const usersData = await usersRes.json();
 
             if (statsData.success) setStats(statsData.stats);
             if (usersData.success) setUsers(usersData.users);
@@ -60,17 +79,19 @@ const AdminDashboard = () => {
             subject: formData.get('subject') || '',
         };
 
+        // Basic client-side validation
+        if (!userData.name || !userData.email || !userData.password || !userData.role) {
+            setError('Name, email, password, and role are required.');
+            return;
+        }
+
         try {
-            const token = localStorage.getItem('admin_token');
-            const res = await fetch('http://localhost:5000/api/admin/users', {
+            setError('');
+            const data = await apiFetch('/admin/users', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(userData),
             });
-            const data = await res.json();
             if (data.success) {
                 setShowAddForm(false);
                 e.target.reset();
@@ -86,12 +107,10 @@ const AdminDashboard = () => {
     const handleDeleteUser = async (id, email) => {
         if (!window.confirm(`Are you sure you want to remove ${email}?`)) return;
         try {
-            const token = localStorage.getItem('admin_token');
-            const res = await fetch(`http://localhost:5000/api/admin/users/${id}`, {
+            setError('');
+            const data = await apiFetch(`/admin/users/${id}`, {
                 method: 'DELETE',
-                headers: { Authorization: `Bearer ${token}` },
             });
-            const data = await res.json();
             if (data.success) {
                 loadData();
             } else {
@@ -104,8 +123,9 @@ const AdminDashboard = () => {
 
     const handleExport = async () => {
         try {
+            setError('');
             const token = localStorage.getItem('admin_token');
-            const res = await fetch('http://localhost:5000/api/admin/export', {
+            const res = await fetch(`${API_BASE_URL}/admin/export`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
             const blob = await res.blob();
@@ -131,7 +151,7 @@ const AdminDashboard = () => {
     if (loading) {
         return (
             <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
-                <div className="loading-spinner" style={{
+                <div style={{
                     width: '40px', height: '40px', border: '4px solid #e2e8f0',
                     borderTopColor: '#4f46e5', borderRadius: '50%',
                     animation: 'spin 0.8s linear infinite',
