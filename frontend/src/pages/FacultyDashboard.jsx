@@ -5,6 +5,7 @@ import leaveService from '../services/leaveService';
 import logo from '../assets/nec-logo.jpeg';
 import './FacultyDashboard.css';
 import db from '../services/api';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 import videoStorage from '../services/videoStorage';
 import AddStudentModal from '../components/AddStudentModal';
 import ActionModal from '../components/ActionModal';
@@ -1783,6 +1784,7 @@ const FacultyDashboard = () => {
 
         const all = (await leaveService.getAllRequests()).filter(r => r.studentEmail !== (user?.email || ''));
         if (user) {
+            const facultyEmail = user.email.toLowerCase();
             const fu = await db.getUserByEmail(user.email);
             if (fu) {
                 const myProctees = (fu.proctees || []).map(e => e.toLowerCase());
@@ -1790,11 +1792,20 @@ const FacultyDashboard = () => {
                 setProctees(fu.proctees || []);
                 setStudents(fu.students || []);
 
-                // Only show students this faculty is responsible for
-                setAllRequests(all.filter(r =>
-                    myProctees.includes(r.studentEmail.toLowerCase()) ||
-                    myStudents.includes(r.studentEmail.toLowerCase())
-                ));
+                // Show requests where this faculty is the proctor OR class faculty (matching backend logic)
+                // Also include requests where the student is in proctees/students arrays (backward compatibility)
+                setAllRequests(all.filter(r => {
+                    const reqProctor = (r.proctorEmail || '').toLowerCase();
+                    const reqClassFaculty = (r.classFacultyEmail || '').toLowerCase();
+                    const isMyProctee = myProctees.includes(r.studentEmail.toLowerCase());
+                    const isMyStudent = myStudents.includes(r.studentEmail.toLowerCase());
+                    return (
+                        reqProctor === facultyEmail ||
+                        reqClassFaculty === facultyEmail ||
+                        isMyProctee ||
+                        isMyStudent
+                    );
+                }));
             }
             setMyRequests(await leaveService.getMyRequests());
         }
@@ -1807,13 +1818,14 @@ const FacultyDashboard = () => {
         const msg = new URLSearchParams(location.search).get('message');
         if (msg) { showNotification(`✅ ${msg}`); navigate('/faculty-dashboard', { replace: true }); }
     }, [user, loadData, location.search, navigate]);
+    useAutoRefresh(loadData, 120000);
 
     const showNotification = msg => { setSuccessMsg(msg); setTimeout(() => setSuccessMsg(''), 4000); };
     const handleLogout = () => { logout(); navigate('/'); };
-    const handleApprove = async (id, name) => { await leaveService.facultyForwardToHod(id); showNotification(`✅ Approved for ${name}`); await loadData(); };
+    const handleApprove = async (id, name) => { await leaveService.facultyApproveLocal(id); showNotification(`✅ Approved for ${name}`); await loadData(); };
     const handleReject = (id, name) => setActionModal({
         isOpen: true, title: 'Reject Request', message: `Reason for rejecting ${name}'s request:`, placeholder: 'e.g., Incomplete documentation', type: 'input',
-        onConfirm: async (reason) => { if (!reason) return; await leaveService.facultyReject(id); showNotification(`❌ Rejected for ${name}`); await loadData(); }
+        onConfirm: async (reason) => { if (!reason) return; await leaveService.facultyReject(id, reason); showNotification(`❌ Rejected for ${name}`); await loadData(); }
     });
 
     const addStudent = type => { setAddType(type); setIsAddStudentOpen(true); setIsStudentDetailsOpen(false); };
