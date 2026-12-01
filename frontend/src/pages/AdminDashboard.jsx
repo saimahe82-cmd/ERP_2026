@@ -133,7 +133,7 @@ const AdminDashboard = () => {
         if (selectedUsers.size === users.length) {
             setSelectedUsers(new Set());
         } else {
-            setSelectedUsers(new Set(users.map(u => u.id || u._id)));
+            setSelectedUsers(new Set(users.map(u => String(u.id || u._id))));
         }
     };
 
@@ -431,7 +431,7 @@ const AdminDashboard = () => {
                         </thead>
                         <tbody>
                             {users.map((user) => {
-                                const id = user.id || user._id;
+                                const id = String(user.id || user._id);
                                 const isSelected = selectedUsers.has(id);
                                 return (
                                     <tr key={id} style={{ borderBottom: '1px solid #f1f5f9', background: isSelected ? '#fef3c7' : 'transparent' }}>
