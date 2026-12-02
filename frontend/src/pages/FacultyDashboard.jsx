@@ -488,6 +488,50 @@ const EmptyState = ({ icon, title, subtitle, action, actionLabel }) => (
 /* ─────────────────────────────────────────────────────────────
    MAIN FACULTY DASHBOARD
 ───────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────────────
+   NAV DRAWER
+   ───────────────────────────────────────────────────────────── */
+const NavDrawer = ({ isOpen, onClose, facultyData, onLogout, navigate, onTrackHistory }) => {
+    if (!isOpen) return null;
+    return (
+        <>
+            <div className="nav-drawer-overlay" onClick={onClose} />
+            <div className="nav-drawer">
+                <div className="nav-drawer-header">
+                    <div className="nav-drawer-avatar">{facultyData?.avatar || facultyData?.name?.charAt(0) || 'F'}</div>
+                    <h3 className="nav-drawer-name">{facultyData?.name}</h3>
+                    <p className="nav-drawer-sub">{facultyData?.subject}</p>
+                    <p className="nav-drawer-sub">{facultyData?.email}</p>
+                    <button className="nav-drawer-close" onClick={onClose} aria-label="Close navigation">✕</button>
+                </div>
+                <div className="nav-drawer-body">
+                    <div className="nav-drawer-section">Menu</div>
+                    <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/faculty-apply'); }}>
+                        <span className="nav-drawer-icon">📝</span>
+                        <span style={{ flex: 1 }}>
+                            <span className="nav-drawer-label" style={{ display: 'block' }}>Apply Leave / OD</span>
+                            <span className="nav-drawer-desc" style={{ display: 'block' }}>Submit a new request</span>
+                        </span>
+                    </button>
+                    <button className="nav-drawer-item" onClick={() => { onClose(); onTrackHistory(); }}>
+                        <span className="nav-drawer-icon">🕘</span>
+                        <span style={{ flex: 1 }}>
+                            <span className="nav-drawer-label" style={{ display: 'block' }}>Track Leave History</span>
+                            <span className="nav-drawer-desc" style={{ display: 'block' }}>View processed requests</span>
+                        </span>
+                    </button>
+                </div>
+                <div className="nav-drawer-logout">
+                    <button className="nav-drawer-logout-btn" onClick={onLogout}>
+                        <span className="nav-drawer-icon">🚪</span>
+                        <span className="nav-drawer-label">Logout</span>
+                    </button>
+                </div>
+            </div>
+        </>
+    );
+};
+
 const FacultyDashboard = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -694,6 +738,24 @@ const FacultyDashboard = () => {
         setIsStudentDetailsOpen(false);
     };
 
+    const generateStudentPDF = async (email) => {
+        const doc = new jsPDF('p', 'mm', 'a4');
+        const allUsers = await db.getUsers();
+        const s = allUsers.find(u => u.email === email && u.role === 'student');
+        if (!s) { showNotification('⚠️ Student not found.'); return; }
+        doc.setFillColor(41, 128, 185); doc.rect(0, 0, 210, 40, 'F');
+        doc.setTextColor(255, 255, 255); doc.setFontSize(22);
+        doc.text('Student Profile', 105, 25, { align: 'center' });
+        doc.setTextColor(0, 0, 0); doc.setFontSize(10); let y = 55;
+        doc.setFont('helvetica', 'bold');
+        ['Register No', 'Name', 'Year', 'Department', 'Email'].forEach((h, i) => doc.text(h, [20, 60, 70, 110, 150][i], y));
+        y += 8; doc.line(20, y - 5, 190, y - 5); doc.setFont('helvetica', 'normal');
+        [s.registerNo || 'N/A', s.name || email, s.year || 'N/A', s.department || 'N/A', email].forEach((v, i) => doc.text(v, [20, 60, 70, 110, 150][i], y));
+        y += 8;
+        doc.save(`${(s.name || email).replace(' ', '_')}_Profile.pdf`);
+        setIsStudentDetailsOpen(false);
+    };
+
     const removeStudent = async type => {
         const fu = await db.getUserByEmail(user.email); if (!fu) return;
         const list = type === 'proctee' ? (fu.proctees || []) : (fu.students || []);
@@ -747,12 +809,13 @@ const FacultyDashboard = () => {
                     onClose={() => setShowLeaveHistory(false)}
                     proctees={proctees}
                     students={students}
+                    onViewStudent={openStudentProfile}
                 />
             )}
 
             {/* Modals */}
             <StudentDetailsModal isOpen={isStudentDetailsOpen} onClose={() => setIsStudentDetailsOpen(false)} proctees={proctees} students={students} onAddStudent={addStudent} onRemoveStudent={removeStudent} onDownloadPDF={generateBulkPDF} />
-            <MyMenteesModal isOpen={isMenteesOpen} onClose={() => setIsMenteesOpen(false)} facultyEmail={user?.email} />
+            <MyMenteesModal isOpen={isMenteesOpen} onClose={() => setIsMenteesOpen(false)} facultyEmail={user?.email} onViewStudent={openStudentProfile} />
             <AddStudentModal isOpen={isAddStudentOpen} onClose={() => { setIsAddStudentOpen(false); setIsStudentDetailsOpen(true); }} onSuccess={msg => { loadData(); showNotification(msg); setIsStudentDetailsOpen(true); }} type={addType} facultyEmail={user?.email} />
             <ActionModal {...actionModal} onClose={() => setActionModal(p => ({ ...p, isOpen: false }))} />
             <ActionModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} onConfirm={() => setIsStatsOpen(false)} title="Dashboard Notifications" type="info"
@@ -1039,7 +1102,7 @@ const FacultyDashboard = () => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    {paginatedRequests.length === 0
+                                    {paginatedRequests.length === 0 ?
                                         ? <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '3rem' }}>
                                             <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>📭</div>
                                             <p style={{ margin: 0, color: '#334155', fontWeight: 600 }}>{filteredRequests.length === 0 ? 'No requests found.' : 'No requests match your filters.'}</p>
@@ -1146,7 +1209,6 @@ const FacultyDashboard = () => {
                             </div>
                         )}
                     </div>
-                </div>
 
                 {/* My Leave/OD Status */}
                 <div className="card table-card fade-in" style={{ marginTop: '2rem', animationDelay: '500ms' }}>
@@ -1253,7 +1315,7 @@ const StudentDetailsModal = ({ isOpen, onClose, proctees, students, onAddStudent
 /* ─────────────────────────────────────────────────────────────
    MY MENTEES MODAL
 ───────────────────────────────────────────────────────────── */
-const MyMenteesModal = ({ isOpen, onClose, facultyEmail }) => {
+const MyMenteesModal = ({ isOpen, onClose, facultyEmail, onViewStudent }) => {
     const [mentees, setMentees] = useState([]);
     const [loading, setLoading] = useState(true);
 
@@ -1317,7 +1379,7 @@ const MyMenteesModal = ({ isOpen, onClose, facultyEmail }) => {
                                             <td style={{ padding: '0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{m.department || '—'}</td>
                                             <td style={{ padding: '0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{m.year || '—'}</td>
                                             <td style={{ padding: '0.75rem' }}>
-                                                <button onClick={() => { onClose(); openStudentProfile(m); }} style={{
+                                                <button onClick={() => { onClose(); onViewStudent(m); }} style={{
                                                     padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
                                                 }}>View</button>
                                             </td>
@@ -1336,7 +1398,7 @@ const MyMenteesModal = ({ isOpen, onClose, facultyEmail }) => {
 /* ─────────────────────────────────────────────────────────────
    LEAVE HISTORY MODAL
 ───────────────────────────────────────────────────────────── */
-const LeaveHistoryModal = ({ isOpen, onClose, proctees, students }) => {
+const LeaveHistoryModal = ({ isOpen, onClose, proctees, students, onViewStudent }) => {
     const [allRequests, setAllRequests] = useState([]);
     const [loading, setLoading] = useState(true);
     const [sectionFilter, setSectionFilter] = useState('all');
@@ -1433,7 +1495,7 @@ const LeaveHistoryModal = ({ isOpen, onClose, proctees, students }) => {
                                                     </span>
                                                 </td>
                                                 <td style={{ padding: '0.75rem' }}>
-                                                    <button onClick={() => { onClose(); openStudentProfile({ name: r.studentName, email: r.studentEmail, registerNo: r.registerNo, department: r.department, year: r.year }); }} style={{
+                                                    <button onClick={() => { onClose(); onViewStudent({ name: r.studentName, email: r.studentEmail, registerNo: r.registerNo, department: r.department, year: r.year }); }} style={{
                                                         padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
                                                     }}>View Profile</button>
                                                 </td>
