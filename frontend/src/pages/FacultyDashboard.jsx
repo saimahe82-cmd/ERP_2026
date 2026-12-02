@@ -1103,7 +1103,7 @@ const FacultyDashboard = () => {
                                 </thead>
                                 <tbody>
                                     {paginatedRequests.length === 0 ?
-                                        ? <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '3rem' }}>
+                                        <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '3rem' }}>
                                             <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>📭</div>
                                             <p style={{ margin: 0, color: '#334155', fontWeight: 600 }}>{filteredRequests.length === 0 ? 'No requests found.' : 'No requests match your filters.'}</p>
                                         </td></tr>
