@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { Link, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import db from '../services/api';
 import videoStorage from '../services/videoStorage';
 import logo from '../assets/nec-logo.jpeg';
@@ -1091,7 +1091,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
 
     /* --- Unified Storage Hook --- */
 
-    const defaultExtra = {
+    const defaultExtra = useMemo(() => ({
         phone: '', bloodGroup: '', address: '', parentName: '', parentPhone: '',
         cgpa: '', attendance: '', section: user?.section || '', notes: '',
         internships: [], publications: [], patents: [],
@@ -1116,7 +1116,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
             sem8: { gpa: '', courses: [], labCourses: [], marksheet: null, marksheetName: '' }
         },
         gender: '',
-    };
+    }), [user?.section]);
 
     // Load initial data from async db
     const [extra, setExtra] = useState(defaultExtra);
@@ -1154,7 +1154,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 }
             } catch {}
         })();
-    }, [user?.email]);
+    }, [user?.email, defaultExtra]);
 
     // Helper to update specific sub-objects
     const updateExtra = (section, val) => {
@@ -1804,7 +1804,7 @@ const MyProjectView = ({ user }) => {
             }
             setCurrentProject(p => ({ ...p, team: newTeam }));
         }
-    }, [currentProject.noOfStudents]);
+    }, [currentProject.noOfStudents, currentProject.team]);
 
     const handleSave = async () => {
         try {
@@ -2081,7 +2081,6 @@ const StudentDashboard = () => {
     const { user } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
-    const { showProfile, setShowProfile } = useOutletContext();
 
     // Switch between 'dashboard', 'mydetails', and 'project' based on URL search param
     const activePage = location.search.includes('view=details') ? 'mydetails' : location.search.includes('view=project') ? 'project' : 'dashboard';

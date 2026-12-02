@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-const ADMIN_TOKEN = 'admin-secret-token-change-in-production';
+const ADMIN_TOKEN = process.env.REACT_APP_ADMIN_TOKEN;
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 // Canonical department list — value stored in DB is always the short code,

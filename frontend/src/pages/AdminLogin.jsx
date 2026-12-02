@@ -2,9 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
 
-const ADMIN_USERNAME = 'mahe';
-const ADMIN_PASSWORD = 'maheasadmin';
-const ADMIN_TOKEN = 'admin-secret-token-change-in-production';
+const ADMIN_USERNAME = process.env.REACT_APP_ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.REACT_APP_ADMIN_PASSWORD;
+const ADMIN_TOKEN = process.env.REACT_APP_ADMIN_TOKEN;
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
 const AdminLogin = () => {

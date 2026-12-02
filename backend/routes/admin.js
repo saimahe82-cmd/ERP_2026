@@ -1,17 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 // ============================================================
-// Admin credentials (hardcoded as requested)
+// Admin credentials (from environment variables)
 // ============================================================
-const ADMIN_USERNAME = 'mahe';
-const ADMIN_PASSWORD = 'maheasadmin';
-const ADMIN_TOKEN = 'admin-secret-token-change-in-production';
+const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
 // ============================================================
-// Admin authentication middleware
+// Admin authentication middleware (real JWT)
 // ============================================================
 function adminAuth(req, res, next) {
     const authHeader = req.headers.authorization;
@@ -19,10 +19,13 @@ function adminAuth(req, res, next) {
         return res.status(401).json({ success: false, message: 'Admin token required.' });
     }
     const token = authHeader.split(' ')[1];
-    if (token !== ADMIN_TOKEN) {
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        req.user = decoded;
+        next();
+    } catch (err) {
         return res.status(401).json({ success: false, message: 'Invalid or expired admin token.' });
     }
-    next();
 }
 
 // ============================================================
@@ -35,7 +38,8 @@ router.post('/login', (req, res) => {
             return res.status(400).json({ success: false, message: 'Username and password are required.' });
         }
         if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-            return res.json({ success: true, token: ADMIN_TOKEN, message: 'Admin login successful.' });
+            const token = jwt.sign({ username, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '8h' });
+            return res.json({ success: true, token, message: 'Admin login successful.' });
         }
         return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
     } catch (err) {
