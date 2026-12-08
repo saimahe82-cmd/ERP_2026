@@ -1,26 +1,46 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { adminLoginLimiter } = require('../utils/rateLimits');
+
+// Constant-time comparison, so response timing does not leak how much of the
+// password matched (plain === short-circuits on the first differing byte).
+function safeEqual(a, b) {
+    const provided = Buffer.from(String(a));
+    const expected = Buffer.from(String(b));
+    if (provided.length !== expected.length) return false;
+    return crypto.timingSafeEqual(provided, expected);
+}
 
 // ============================================================
 // Admin credentials (from environment variables)
 // ============================================================
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
+// Separate signing key: a normal user JWT must never be usable for admin access.
+const ADMIN_JWT_SECRET = process.env.JWT_ADMIN_SECRET;
 
 // ============================================================
 // Admin authentication middleware (real JWT)
 // ============================================================
 function adminAuth(req, res, next) {
+    if (!ADMIN_JWT_SECRET) {
+        return res.status(503).json({ success: false, message: 'Admin authentication is not configured on the server.' });
+    }
+
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({ success: false, message: 'Admin token required.' });
     }
     const token = authHeader.split(' ')[1];
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const decoded = jwt.verify(token, ADMIN_JWT_SECRET);
+        if (decoded.role !== 'admin') {
+            return res.status(403).json({ success: false, message: 'Access denied. Admin privileges required.' });
+        }
         req.user = decoded;
         next();
     } catch (err) {
@@ -31,14 +51,17 @@ function adminAuth(req, res, next) {
 // ============================================================
 // POST /api/admin/login — Admin login
 // ============================================================
-router.post('/login', (req, res) => {
+router.post('/login', adminLoginLimiter, (req, res) => {
     try {
         const { username, password } = req.body;
         if (!username || !password) {
             return res.status(400).json({ success: false, message: 'Username and password are required.' });
         }
-        if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
-            const token = jwt.sign({ username, role: 'admin' }, process.env.JWT_SECRET, { expiresIn: '8h' });
+        if (!ADMIN_USERNAME || !ADMIN_PASSWORD || !ADMIN_JWT_SECRET) {
+            return res.status(503).json({ success: false, message: 'Admin authentication is not configured on the server.' });
+        }
+        if (safeEqual(username, ADMIN_USERNAME) && safeEqual(password, ADMIN_PASSWORD)) {
+            const token = jwt.sign({ username, role: 'admin' }, ADMIN_JWT_SECRET, { expiresIn: '8h' });
             return res.json({ success: true, token, message: 'Admin login successful.' });
         }
         return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
@@ -158,25 +181,9 @@ router.post('/users', adminAuth, async (req, res) => {
 });
 
 // ============================================================
-// DELETE /api/admin/users/:id — Remove a user (admin only)
-// ============================================================
-router.delete('/users/:id', adminAuth, async (req, res) => {
-    try {
-        if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
-            return res.status(400).json({ success: false, message: 'Invalid user ID.' });
-        }
-        const user = await User.findByIdAndDelete(req.params.id);
-        if (!user) {
-            return res.status(404).json({ success: false, message: 'User not found.' });
-        }
-        res.json({ success: true, message: `User ${user.email} removed successfully.` });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-// ============================================================
 // DELETE /api/admin/users/batch — Remove multiple users (admin only)
+// Must be registered before /users/:id, otherwise "batch" is
+// captured as an :id and rejected as an invalid ObjectId.
 // ============================================================
 router.delete('/users/batch', adminAuth, async (req, res) => {
     try {
@@ -198,6 +205,24 @@ router.delete('/users/batch', adminAuth, async (req, res) => {
             message: `${result.deletedCount} user(s) removed successfully.`,
             deletedCount: result.deletedCount,
         });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+});
+
+// ============================================================
+// DELETE /api/admin/users/:id — Remove a user (admin only)
+// ============================================================
+router.delete('/users/:id', adminAuth, async (req, res) => {
+    try {
+        if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+            return res.status(400).json({ success: false, message: 'Invalid user ID.' });
+        }
+        const user = await User.findByIdAndDelete(req.params.id);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found.' });
+        }
+        res.json({ success: true, message: `User ${user.email} removed successfully.` });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
