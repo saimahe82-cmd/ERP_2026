@@ -33,11 +33,20 @@ if (!process.env.JWT_SECRET) {
     process.exit(1);
 }
 
-if (!require('./utils/mailer').isConfigured()) {
+const mailer = require('./utils/mailer');
+if (!mailer.isConfigured()) {
     console.warn(
         'WARNING: email delivery is not configured. Set SMTP_HOST, SMTP_USER and SMTP_PASS in backend/.env ' +
         'so password reset links can be emailed; until then /auth/forgot-password accepts requests but sends nothing.'
     );
+} else {
+    // One real connection at boot: catches a wrong host, port, user or password
+    // straight away. Not fatal — the API still serves without email.
+    mailer.verify()
+        .then(() => console.log('[EMAIL] SMTP connection verified.'))
+        .catch((err) => console.error(
+            `[EMAIL] SMTP check failed: ${err.message}. Password reset emails will not be sent until this is fixed.`
+        ));
 }
 
 // Security middleware
