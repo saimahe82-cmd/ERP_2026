@@ -18,9 +18,8 @@ function errorHandler(err, req, res, next) {
         requestId,
     };
 
-    if (process.env.NODE_ENV !== 'production') {
-        response.stack = err.stack;
-    }
+    // Stack traces are logged server-side only — never sent to the client.
+    // Response shape stays { success, message, requestId } for the frontend.
 
     res.status(statusCode).json(response);
 }

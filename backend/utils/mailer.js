@@ -74,4 +74,10 @@ async function sendPasswordResetEmail({ to, name, token }) {
     await getTransporter().sendMail({ from, to, subject, text, html });
 }
 
-module.exports = { sendPasswordResetEmail, buildPasswordResetEmail, isConfigured };
+// Opens a connection and authenticates without sending anything, so a wrong host,
+// port or password is reported at startup instead of on the first reset request.
+async function verify() {
+    await getTransporter().verify();
+}
+
+module.exports = { sendPasswordResetEmail, buildPasswordResetEmail, isConfigured, verify };

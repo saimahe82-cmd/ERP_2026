@@ -644,8 +644,8 @@ const FacultyDashboard = () => {
                 r.registerNo?.toLowerCase().includes(searchQuery.toLowerCase());
             const matchesStatus = statusFilter === 'all' || r.facultyStatus === statusFilter;
             const matchesType = typeFilter === 'all' ||
-                (typeFilter === 'leave' && !r.type?.toLowerCase().includes('od') && !r.type?.toLowerCase().includes('on duty')) ||
-                (typeFilter === 'od' && (r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on duty')));
+                (typeFilter === 'leave' && !r.type?.toLowerCase().includes('od') && !r.type?.toLowerCase().includes('on-duty')) ||
+                (typeFilter === 'od' && (r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty')));
             return matchesSearch && matchesStatus && matchesType;
         });
         // Sort by appliedAt descending
@@ -1124,7 +1124,7 @@ const FacultyDashboard = () => {
                                             const isClassFaculty = req.classFacultyEmail?.toLowerCase() === user.email.toLowerCase();
                                             const canAct = isProctor || isClassFaculty;
                                             const sc = getStatusConfig(req.facultyStatus || 'pending');
-                                            const isOd = req.type?.toLowerCase().includes('od') || req.type?.toLowerCase().includes('on duty');
+                                            const isOd = req.type?.toLowerCase().includes('od') || req.type?.toLowerCase().includes('on-duty');
 
                                             return (
                                                 <tr key={req.id} style={{ borderBottom: '1px solid #f1f5f9', background: isSelected ? '#fef3c7' : 'transparent', transition: 'background 0.2s', cursor: 'pointer' }}
