@@ -4,3 +4,4 @@
 !**/.env.example
 frontend/build/
 frontend/.git/
+.playwright-mcp/
