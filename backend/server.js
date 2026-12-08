@@ -1,13 +1,9 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 const mongoose = require('mongoose');
-const { MongoMemoryServer } = require('mongodb-memory-server');
 const helmet = require('helmet');
-const rateLimit = require('express-rate-limit');
 const errorHandler = require('./middleware/errorHandler');
-const seedData = require('./utils/seedData');
 
 const authRoutes = require('./routes/auth');
 const adminRoutes = require('./routes/admin');
@@ -15,14 +11,33 @@ const userRoutes = require('./routes/users');
 const leaveRoutes = require('./routes/leaves');
 const notificationRoutes = require('./routes/notifications');
 const studentExtraRoutes = require('./routes/studentExtra');
+const fileRoutes = require('./routes/files');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+// Behind a reverse proxy the per-IP limiters must read the real client address
+// from X-Forwarded-For, otherwise every request shares the proxy's bucket.
+// Opt in with TRUST_PROXY (hop count or address list); the default ignores the
+// header, so a directly connected client cannot spoof its address.
+const { parseTrustProxy } = require('./utils/proxy');
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+if (trustProxy !== false) {
+    app.set('trust proxy', trustProxy);
+    console.log(`Trust proxy enabled: ${JSON.stringify(trustProxy)}`);
+}
 
 // Validate required environment variables
 if (!process.env.JWT_SECRET) {
     console.error('ERROR: JWT_SECRET not set in .env file');
     process.exit(1);
+}
+
+if (!require('./utils/mailer').isConfigured()) {
+    console.warn(
+        'WARNING: email delivery is not configured. Set SMTP_HOST, SMTP_USER and SMTP_PASS in backend/.env ' +
+        'so password reset links can be emailed; until then /auth/forgot-password accepts requests but sends nothing.'
+    );
 }
 
 // Security middleware
@@ -34,21 +49,10 @@ app.use(cors({
     credentials: true,
 }));
 
-// Rate limiting
-const generalLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 1000,
-    message: { success: false, message: 'Too many requests. Please try again later.' },
-});
-const authLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 1000,
-    message: { success: false, message: 'Too many auth attempts. Please try again later.' },
-});
+// Rate limiting — all limits, including the tighter login and reset ones, are
+// defined in utils/rateLimits.js.
+const { generalLimiter } = require('./utils/rateLimits');
 app.use('/api/', generalLimiter);
-app.use('/api/auth/student-login', authLimiter);
-app.use('/api/auth/faculty-login', authLimiter);
-app.use('/api/auth/hod-login', authLimiter);
 
 // Request timeout
 app.use((req, res, next) => {
@@ -68,8 +72,8 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
-// Serve uploaded files
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Uploaded files are private: authenticated, attachment-only downloads (no static mount)
+app.use('/uploads', fileRoutes);
 
 // API Routes
 app.use('/api/auth', authRoutes);
@@ -119,31 +123,20 @@ async function start() {
         }
     });
 
-    let mongoURI = process.env.MONGODB_URI;
-
-    try {
-        if (mongoURI) {
-            await mongoose.connect(mongoURI);
-            console.log('Connected to MongoDB Atlas');
-        } else {
-            throw new Error('MONGODB_URI not set in .env file');
-        }
-    } catch (err) {
-        console.warn('MongoDB Atlas connection failed, falling back to in-memory MongoDB.');
-        console.warn(err.message);
-
-        try {
-            const memoryServer = await MongoMemoryServer.create();
-            mongoURI = memoryServer.getUri();
-            await mongoose.connect(mongoURI);
-            console.log('Connected to in-memory MongoDB');
-        } catch (memoryErr) {
-            console.error('Unable to start in-memory MongoDB:', memoryErr.message);
-            process.exit(1);
-        }
+    const mongoURI = process.env.MONGODB_URI;
+    if (!mongoURI) {
+        console.error('ERROR: MONGODB_URI not set in .env file. Refusing to start without a database.');
+        process.exit(1);
     }
 
-    await seedData();
+    try {
+        await mongoose.connect(mongoURI, { serverSelectionTimeoutMS: 10000 });
+        console.log('Connected to MongoDB');
+    } catch (err) {
+        console.error('ERROR: Unable to connect to MongoDB:', err.message);
+        console.error('Refusing to start without a database. No in-memory fallback is used.');
+        process.exit(1);
+    }
 
     app.listen(PORT, () => {
         console.log(`Server running on http://localhost:${PORT}`);
