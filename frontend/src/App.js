@@ -6,6 +6,7 @@ import Welcome from './pages/Welcome';
 import StaffSelection from './pages/StaffSelection';
 import FacultyLogin from './pages/FacultyLogin';
 import HodLogin from './pages/HodLogin';
+import ResetPassword from './pages/ResetPassword';
 import StudentLogin from './pages/StudentLogin';
 import StudentDashboard from './pages/StudentDashboard';
 import StaffDashboard from './pages/StaffDashboard';
@@ -39,6 +40,7 @@ function App() {
                     {/* Faculty / HOD login */}
                     <Route path="/faculty-login" element={<FacultyLogin />} />
                     <Route path="/hod-login" element={<HodLogin />} />
+                    <Route path="/reset-password" element={<ResetPassword />} />
 
                     {/* Staff selection (no signup) */}
                     <Route path="/staff" element={<StaffSelection />} />

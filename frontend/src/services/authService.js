@@ -25,30 +25,6 @@ const authService = {
         }
     },
 
-    studentSignup: async (data) => {
-        try {
-            return await db.studentSignup(data);
-        } catch (err) {
-            return { success: false, message: err.message };
-        }
-    },
-
-    staffSignup: async (data) => {
-        try {
-            return await db.staffSignup(data);
-        } catch (err) {
-            return { success: false, message: err.message };
-        }
-    },
-
-    hodSignup: async (data) => {
-        try {
-            return await db.hodSignup(data);
-        } catch (err) {
-            return { success: false, message: err.message };
-        }
-    },
-
     linkStudentByEmail: async (email, facultyEmail, type) => {
         try {
             return await db.linkStudentByEmail(email, facultyEmail, type);

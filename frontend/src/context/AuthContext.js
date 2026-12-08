@@ -71,30 +71,6 @@ export const AuthProvider = ({ children }) => {
         return result;
     };
 
-    const studentSignup = async (data) => {
-        const result = await authService.studentSignup(data);
-        if (result.success) {
-            setUser(result.user);
-        }
-        return result;
-    };
-
-    const staffSignup = async (data) => {
-        const result = await authService.staffSignup(data);
-        if (result.success) {
-            setUser(result.user);
-        }
-        return result;
-    };
-
-    const hodSignup = async (data) => {
-        const result = await authService.hodSignup(data);
-        if (result.success) {
-            setUser(result.user);
-        }
-        return result;
-    };
-
     const logout = async () => {
         await authService.logout();
         setUser(null);
@@ -131,7 +107,7 @@ export const AuthProvider = ({ children }) => {
     };
 
     return (
-        <AuthContext.Provider value={{ user, loading, login, studentSignup, staffSignup, hodSignup, logout, refreshUser }}>
+        <AuthContext.Provider value={{ user, loading, login, logout, refreshUser }}>
             {children}
         </AuthContext.Provider>
     );

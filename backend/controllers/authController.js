@@ -3,9 +3,16 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
 const { revokeToken } = require('../middleware/auth');
+const mailer = require('../utils/mailer');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
+
+// Reset tokens are persisted only as a SHA-256 hash, so a database leak cannot be
+// turned into working reset links. The raw token exists only in the email.
+function hashResetToken(token) {
+    return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
 
 function generateToken(user) {
     return jwt.sign(
@@ -29,10 +36,6 @@ function validateEmail(email) {
 
 function validatePassword(password) {
     return PASSWORD_REGEX.test(password);
-}
-
-function sanitize(str) {
-    return typeof str === 'string' ? str.trim() : str;
 }
 
 async function handleLogin(req, res, allowedRoles, errorMessage) {
@@ -78,6 +81,8 @@ async function handleLogin(req, res, allowedRoles, errorMessage) {
         const userObj = user.toObject();
         delete userObj.password;
         delete userObj.refreshToken;
+        delete userObj.passwordResetToken;
+        delete userObj.passwordResetExpires;
         res.json({ success: true, user: userObj, token, refreshToken });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
@@ -88,158 +93,9 @@ exports.studentLogin = async (req, res) => handleLogin(req, res, ['student'], 'T
 exports.facultyLogin = async (req, res) => handleLogin(req, res, ['faculty', 'od_checker'], 'This is not a faculty account.');
 exports.hodLogin = async (req, res) => handleLogin(req, res, ['hod'], 'This is not an HOD account.');
 
-exports.studentSignup = async (req, res) => {
-    try {
-        const { name, email, password, confirmPassword, registerNo, department, year, phone, parentPhone, accommodation, vertical, address, guardianName, guardianPhone } = req.body;
-
-        if (!name || !email || !password || !confirmPassword) {
-            return res.status(400).json({ success: false, message: 'Name, email, password, and confirm password are required.' });
-        }
-        if (!validateEmail(email)) {
-            return res.status(400).json({ success: false, message: 'Invalid email format.' });
-        }
-        if (!validatePassword(password)) {
-            return res.status(400).json({ success: false, message: 'Password must be at least 8 characters with uppercase, lowercase, and number.' });
-        }
-
-        const normalizedEmail = email.trim().toLowerCase();
-        const existing = await User.findOne({ email: normalizedEmail });
-        if (existing) return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
-
-        if (password !== confirmPassword) return res.status(400).json({ success: false, message: 'Passwords do not match.' });
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const newUser = await User.create({
-            name: sanitize(name),
-            email: normalizedEmail,
-            password: hashedPassword,
-            role: 'student',
-            registerNo: sanitize(registerNo || ''),
-            department: sanitize(department || ''),
-            year: sanitize(year || ''),
-            phone: sanitize(phone || ''),
-            parentPhone: sanitize(parentPhone || ''),
-            accommodation: sanitize(accommodation || ''),
-            vertical: sanitize(vertical || ''),
-            address: sanitize(address || ''),
-            guardianName: sanitize(guardianName || ''),
-            guardianPhone: sanitize(guardianPhone || ''),
-            leaveBalance: 12,
-            proctees: [],
-            students: [],
-        });
-
-        const token = generateToken(newUser);
-        const refreshToken = generateRefreshToken(newUser);
-        newUser.refreshToken = refreshToken;
-        await newUser.save();
-
-        const userObj = newUser.toObject();
-        delete userObj.password;
-        delete userObj.refreshToken;
-        res.status(201).json({ success: true, user: userObj, token, refreshToken });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-};
-
-exports.staffSignup = async (req, res) => {
-    try {
-        const { name, email, password, confirmPassword, department, subject } = req.body;
-
-        if (!name || !email || !password || !confirmPassword) {
-            return res.status(400).json({ success: false, message: 'Name, email, password, and confirm password are required.' });
-        }
-        if (!validateEmail(email)) {
-            return res.status(400).json({ success: false, message: 'Invalid email format.' });
-        }
-        if (!validatePassword(password)) {
-            return res.status(400).json({ success: false, message: 'Password must be at least 8 characters with uppercase, lowercase, and number.' });
-        }
-
-        const normalizedEmail = email.trim().toLowerCase();
-        const existing = await User.findOne({ email: normalizedEmail });
-        if (existing) return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
-
-        if (password !== confirmPassword) return res.status(400).json({ success: false, message: 'Passwords do not match.' });
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const newUser = await User.create({
-            name: sanitize(name),
-            email: normalizedEmail,
-            password: hashedPassword,
-            role: 'faculty',
-            department: sanitize(department || ''),
-            subject: sanitize(subject || ''),
-            proctees: [],
-            students: [],
-        });
-
-        const token = generateToken(newUser);
-        const refreshToken = generateRefreshToken(newUser);
-        newUser.refreshToken = refreshToken;
-        await newUser.save();
-
-        const userObj = newUser.toObject();
-        delete userObj.password;
-        delete userObj.refreshToken;
-        res.status(201).json({ success: true, user: userObj, token, refreshToken });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-};
-
-exports.hodSignup = async (req, res) => {
-    try {
-        const { name, email, password, confirmPassword, department } = req.body;
-
-        if (!name || !email || !password || !confirmPassword) {
-            return res.status(400).json({ success: false, message: 'Name, email, password, and confirm password are required.' });
-        }
-        if (!validateEmail(email)) {
-            return res.status(400).json({ success: false, message: 'Invalid email format.' });
-        }
-        if (!validatePassword(password)) {
-            return res.status(400).json({ success: false, message: 'Password must be at least 8 characters with uppercase, lowercase, and number.' });
-        }
-
-        const normalizedEmail = email.trim().toLowerCase();
-        const existing = await User.findOne({ email: normalizedEmail });
-        if (existing) return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
-
-        if (password !== confirmPassword) return res.status(400).json({ success: false, message: 'Passwords do not match.' });
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const newUser = await User.create({
-            name: sanitize(name),
-            email: normalizedEmail,
-            password: hashedPassword,
-            role: 'hod',
-            department: sanitize(department || ''),
-            proctees: [],
-            students: [],
-        });
-
-        const token = generateToken(newUser);
-        const refreshToken = generateRefreshToken(newUser);
-        newUser.refreshToken = refreshToken;
-        await newUser.save();
-
-        const userObj = newUser.toObject();
-        delete userObj.password;
-        delete userObj.refreshToken;
-        res.status(201).json({ success: true, user: userObj, token, refreshToken });
-    } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
-    }
-};
-
 exports.getMe = async (req, res) => {
     try {
-        const user = await User.findById(req.user.id).select('-password -refreshToken');
+        const user = await User.findById(req.user.id).select('-password -refreshToken -passwordResetToken -passwordResetExpires');
         if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
         res.json({ success: true, user });
     } catch (err) {
@@ -285,6 +141,8 @@ exports.logout = async (req, res) => {
     }
 };
 
+const GENERIC_RESET_MESSAGE = 'If an account with that email exists, a password reset link has been sent.';
+
 exports.forgotPassword = async (req, res) => {
     try {
         const { email } = req.body;
@@ -292,16 +150,33 @@ exports.forgotPassword = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Valid email is required.' });
         }
 
+        // Without an SMTP endpoint no mail can leave the server. Say so instead of
+        // answering "sent" to a request that silently delivered nothing. This is a
+        // server-wide condition, not per-address, so it reveals nothing about accounts.
+        if (!mailer.isConfigured()) {
+            return res.status(503).json({
+                success: false,
+                message: 'Password reset email is not configured on the server. Please contact the administrator.',
+            });
+        }
+
         const user = await User.findOne({ email: email.toLowerCase() });
-        if (!user) return res.status(404).json({ success: false, message: 'No account found with that email.' });
 
-        const resetToken = crypto.randomBytes(32).toString('hex');
-        user.passwordResetToken = resetToken;
-        user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
-        await user.save();
+        if (user) {
+            const resetToken = crypto.randomBytes(32).toString('hex');
+            user.passwordResetToken = hashResetToken(resetToken);
+            user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000);
+            await user.save();
 
-        console.log(`[PASSWORD RESET] Token for ${email}: ${resetToken}`);
-        res.json({ success: true, message: 'Password reset token generated. Check your email.' });
+            // Sent in the background so the response takes the same path and the
+            // same time whether or not the account exists (no enumeration).
+            mailer.sendPasswordResetEmail({ to: user.email, name: user.name, token: resetToken })
+                .catch((err) => {
+                    console.error(`[EMAIL] Password reset email to ${user.email} failed: ${err.message}`);
+                });
+        }
+
+        res.json({ success: true, message: GENERIC_RESET_MESSAGE });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
     }
@@ -317,8 +192,12 @@ exports.resetPassword = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Password must be at least 8 characters with uppercase, lowercase, and number.' });
         }
 
+        if (typeof token !== 'string' || token.length > 200) {
+            return res.status(400).json({ success: false, message: 'Invalid or expired reset token.' });
+        }
+
         const user = await User.findOne({
-            passwordResetToken: token,
+            passwordResetToken: hashResetToken(token),
             passwordResetExpires: { $gt: new Date() }
         });
         if (!user) return res.status(400).json({ success: false, message: 'Invalid or expired reset token.' });

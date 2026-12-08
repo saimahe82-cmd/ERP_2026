@@ -44,10 +44,35 @@ async function apiRequest(endpoint, options = {}) {
     return data;
 }
 
-function getUploadUrl(relativePath) {
-    if (!relativePath) return null;
+// Uploaded files are served by an authenticated route, so they cannot be linked
+// directly: fetch them with the auth header and open the resulting blob.
+function isInlineFile(value) {
+    return typeof value === 'string' && /^(data:|blob:|https?:\/\/)/i.test(value);
+}
+
+async function openUpload(relativePath) {
+    if (!relativePath) throw new Error('No file to open.');
+
+    if (isInlineFile(relativePath)) {
+        window.open(relativePath, '_blank', 'noopener,noreferrer');
+        return;
+    }
+
+    const token = getToken();
     const base = API_BASE_URL.replace('/api', '');
-    return `${base}${relativePath}`;
+    const path = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
+    const response = await fetch(`${base}${path}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+
+    if (!response.ok) {
+        throw new Error('Unable to open this file.');
+    }
+
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    window.open(url, '_blank', 'noopener,noreferrer');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 const db = {
@@ -82,34 +107,18 @@ const db = {
         return { success: true, user: data.user };
     },
 
-    studentSignup: async (signupData) => {
-        const data = await apiRequest('/auth/student-signup', {
+    forgotPassword: async (email) => {
+        return apiRequest('/auth/forgot-password', {
             method: 'POST',
-            body: JSON.stringify(signupData),
+            body: JSON.stringify({ email }),
         });
-        if (data.token) setToken(data.token);
-        return { success: true, user: data.user };
     },
 
-    staffSignup: async (signupData) => {
-        const data = await apiRequest('/auth/staff-signup', {
+    resetPassword: async (token, newPassword) => {
+        return apiRequest('/auth/reset-password', {
             method: 'POST',
-            body: JSON.stringify(signupData),
+            body: JSON.stringify({ token, newPassword }),
         });
-        if (data.token) setToken(data.token);
-        localStorage.setItem('facultyName', data.user.name);
-        localStorage.setItem('facultyEmail', data.user.email);
-        localStorage.setItem('facultySubject', data.user.subject || '');
-        return { success: true, user: data.user };
-    },
-
-    hodSignup: async (signupData) => {
-        const data = await apiRequest('/auth/hod-signup', {
-            method: 'POST',
-            body: JSON.stringify(signupData),
-        });
-        if (data.token) setToken(data.token);
-        return { success: true, user: data.user };
     },
 
     getMe: async () => {
@@ -362,7 +371,7 @@ const db = {
     },
 
     // ── File Upload ──
-    getUploadUrl,
+    openUpload,
 
     uploadFile: async (endpoint, file, extraFields = {}) => {
         const formData = new FormData();
