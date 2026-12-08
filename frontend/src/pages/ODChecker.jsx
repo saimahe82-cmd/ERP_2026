@@ -211,9 +211,15 @@ const ODChecker = () => {
                                                         {req.odPrize ? req.odPrize : <span style={{ color: '#94a3b8', fontStyle: 'italic' }}>Pending</span>}
                                                     </div>
                                                     {req.odCertificate ? (
-                                                        <a href={req.odCertificate} download={`certificate_${req.registerNo}_${req.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, padding: '0.3rem 0.6rem', background: '#ecfdf5', color: '#059669', borderRadius: '6px', textDecoration: 'none', width: 'fit-content' }}>
-                                                            <i className="fas fa-link" /> View Certificate
-                                                        </a>
+                                                        /^(data:|blob:|https?:)/i.test(req.odCertificate) ? (
+                                                            <a href={req.odCertificate} download={`certificate_${req.registerNo}_${req.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, padding: '0.3rem 0.6rem', background: '#ecfdf5', color: '#059669', borderRadius: '6px', textDecoration: 'none', width: 'fit-content' }}>
+                                                                <i className="fas fa-link" /> View Certificate
+                                                            </a>
+                                                        ) : (
+                                                            <button type="button" onClick={() => db.openUpload(req.odCertificate).catch(() => {})} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.75rem', fontWeight: 700, padding: '0.3rem 0.6rem', background: '#ecfdf5', color: '#059669', borderRadius: '6px', border: 'none', width: 'fit-content', cursor: 'pointer' }}>
+                                                                <i className="fas fa-link" /> View Certificate
+                                                            </button>
+                                                        )
                                                     ) : (
                                                         <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>No cert uploaded</span>
                                                     )}

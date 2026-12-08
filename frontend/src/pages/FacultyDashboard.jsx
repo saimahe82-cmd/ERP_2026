@@ -255,7 +255,17 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                         <div style={{ marginBottom: '1.5rem' }}>
                             <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>OD Verification Proof</p>
                             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                                <img src={request.odProof} alt="OD Proof" style={{ width: '60px', height: '60px', borderRadius: '0.5rem', objectFit: 'cover' }} />
+                                {/^(data:|blob:|https?:)/i.test(request.odProof) ? (
+                                    <img src={request.odProof} alt="OD Proof" style={{ width: '60px', height: '60px', borderRadius: '0.5rem', objectFit: 'cover' }} />
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={() => db.openUpload(request.odProof).catch(() => {})}
+                                        style={{ padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', color: '#1e293b', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                                    >
+                                        <i className="fas fa-paperclip" /> View proof
+                                    </button>
+                                )}
                                 <div>
                                     <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem', fontWeight: 600 }}>Uploaded Proof</p>
                                     {request.odProofLocation && (

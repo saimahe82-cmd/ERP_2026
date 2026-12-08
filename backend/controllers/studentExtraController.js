@@ -1,5 +1,5 @@
 const StudentExtra = require('../models/StudentExtra');
-const User = require('../models/User');
+const { canAccessStudent } = require('../utils/access');
 
 const ALLOWED_UPDATE_FIELDS = [
     'section', 'year', 'department', 'phone', 'address',
@@ -30,52 +30,10 @@ function stripSensitiveFields(doc, isOwner) {
     return obj;
 }
 
-async function canAccessStudent(req, targetEmail) {
-    const requesterEmail = req.user.email.toLowerCase();
-    const targetEmailLower = targetEmail.toLowerCase();
-
-    // Owner can always access their own record
-    if (requesterEmail === targetEmailLower) return { allowed: true, isOwner: true };
-
-    const requesterRole = req.user.role;
-
-    // OD checker cannot access other students' records
-    if (requesterRole === 'od_checker') return { allowed: false, isOwner: false };
-
-    // Fetch the requester's full record to check department / associations
-    const requester = await User.findById(req.user.id);
-    if (!requester) return { allowed: false, isOwner: false };
-
-    // Faculty: can access their proctees and class students
-    if (requesterRole === 'faculty') {
-        const proctees = (requester.proctees || []).map(e => e.toLowerCase());
-        const students = (requester.students || []).map(e => e.toLowerCase());
-        if (proctees.includes(targetEmailLower) || students.includes(targetEmailLower)) {
-            return { allowed: true, isOwner: false };
-        }
-        return { allowed: false, isOwner: false };
-    }
-
-    // HOD: can access students in their department
-    if (requesterRole === 'hod') {
-        const targetStudent = await User.findOne({ email: targetEmailLower, role: 'student' });
-        if (!targetStudent) return { allowed: false, isOwner: false };
-        const targetDept = (targetStudent.department || '').toLowerCase();
-        const hodDept = (requester.department || '').toLowerCase();
-        if (targetDept && hodDept && targetDept === hodDept) {
-            return { allowed: true, isOwner: false };
-        }
-        return { allowed: false, isOwner: false };
-    }
-
-    // Any other role (e.g., student trying to access another student)
-    return { allowed: false, isOwner: false };
-}
-
 exports.getExtra = async (req, res) => {
     try {
         const email = req.params.email.toLowerCase();
-        const access = await canAccessStudent(req, email);
+        const access = await canAccessStudent(req.user, email);
         if (!access.allowed) {
             return res.status(403).json({ success: false, message: 'Access denied. You can only view your own record.' });
         }
@@ -96,7 +54,7 @@ exports.getExtra = async (req, res) => {
 exports.updateExtra = async (req, res) => {
     try {
         const email = req.params.email.toLowerCase();
-        const access = await canAccessStudent(req, email);
+        const access = await canAccessStudent(req.user, email);
         if (!access.allowed) {
             return res.status(403).json({ success: false, message: 'Access denied. You can only update your own record.' });
         }

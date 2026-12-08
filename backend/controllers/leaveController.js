@@ -21,6 +21,15 @@ function getPagination(req) {
     return { page, limit, skip: (page - 1) * limit };
 }
 
+// Department codes are stored as short codes with inconsistent casing ("CSE", "cse"),
+// so HOD lookups must match case-insensitively instead of by exact string.
+function departmentFilter(department) {
+    const value = String(department || '').trim();
+    if (!value) return null;
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^${escaped}$`, 'i');
+}
+
 function auditLog(action, requestId, userEmail, details) {
     console.log(`[AUDIT] ${new Date().toISOString()} | Action: ${action} | Request: ${requestId} | User: ${userEmail} | Details: ${details || 'none'}`);
 }
@@ -205,7 +214,7 @@ exports.getPendingHodRequests = async (req, res) => {
             deletedAt: null,
         };
         if (hodDepartment) {
-            const departmentUsers = await User.find({ department: hodDepartment }).distinct('email');
+            const departmentUsers = await User.find({ department: departmentFilter(hodDepartment) }).distinct('email');
             query.studentEmail = { $in: departmentUsers };
         }
         const requests = await LeaveRequest.find(query).sort({ appliedAt: -1 });
@@ -245,7 +254,7 @@ exports.getAllRequests = async (req, res) => {
 
         // Department-based filtering for HOD - find all users in the same department
         if (hodDepartment) {
-            const departmentUsers = await User.find({ department: hodDepartment }).distinct('email');
+            const departmentUsers = await User.find({ department: departmentFilter(hodDepartment) }).distinct('email');
             // Also include users without department or with empty department for backward compatibility
             const noDepartmentUsers = await User.find({ $or: [{ department: '' }, { department: null }] }).distinct('email');
             query.studentEmail = { $in: [...departmentUsers, ...noDepartmentUsers] };
@@ -500,7 +509,7 @@ exports.getFacultyList = async (req, res) => {
         const hodDepartment = hod?.department?.toLowerCase();
         const query = { role: { $in: ['faculty', 'od_checker'] } };
         if (hodDepartment) {
-            query.department = hodDepartment;
+            query.department = departmentFilter(hodDepartment);
         }
         const faculty = await User.find(query)
             .select('name email department subject')
