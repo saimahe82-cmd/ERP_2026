@@ -264,11 +264,9 @@ const db = {
             });
             return data.request;
         }
-        const data = await apiRequest(`/leaves/${id}`, {
-            method: 'PUT',
-            body: JSON.stringify(updates),
-        });
-        return data.request;
+        // No backend PUT /leaves/:id route exists. Supported updates use the
+        // dedicated approval endpoints above; fail loudly instead of a 404.
+        throw new Error(`Unsupported update field(s): ${Object.keys(updates).join(', ')}`);
     },
 
     checkerAction: async (id, checkerStatus) => {

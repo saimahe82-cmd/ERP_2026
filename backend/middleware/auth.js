@@ -25,8 +25,6 @@ function revokeToken(token) {
     tokenBlacklist.add(token);
 }
 
-module.exports = { authMiddleware, roleMiddleware, requireOwnership, requireSelfOrRole, revokeToken, tokenBlacklist };
-
 function roleMiddleware(...roles) {
     return (req, res, next) => {
         if (!req.user) {

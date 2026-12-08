@@ -1,7 +1,10 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
 const mongoose = require('mongoose');
+const { MongoMemoryServer } = require('mongodb-memory-server');
 const helmet = require('helmet');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -140,11 +143,22 @@ async function start() {
 
     try {
         await mongoose.connect(mongoURI, { serverSelectionTimeoutMS: 10000 });
-        console.log('Connected to MongoDB');
+        console.log('Connected to MongoDB Atlas');
     } catch (err) {
-        console.error('ERROR: Unable to connect to MongoDB:', err.message);
-        console.error('Refusing to start without a database. No in-memory fallback is used.');
-        process.exit(1);
+        console.warn('MongoDB connection failed:', err.message);
+        console.warn('Falling back to a persistent local MongoDB (data survives restarts).');
+        try {
+            const dataDir = path.join(__dirname, 'data', 'mongo-data');
+            fs.mkdirSync(dataDir, { recursive: true });
+            const memoryServer = await MongoMemoryServer.create({
+                instance: { dbPath: dataDir, storageEngine: 'wiredTiger', launchTimeout: 60000 },
+            });
+            await mongoose.connect(memoryServer.getUri());
+            console.log('Connected to local MongoDB (persistent):', dataDir);
+        } catch (localErr) {
+            console.error('ERROR: Unable to start any database:', localErr.message);
+            process.exit(1);
+        }
     }
 
     app.listen(PORT, () => {
