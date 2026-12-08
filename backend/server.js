@@ -37,16 +37,20 @@ if (!process.env.JWT_SECRET) {
 }
 
 const mailer = require('./utils/mailer');
-if (!mailer.isConfigured()) {
+if (!mailer.canSend()) {
     console.warn(
         'WARNING: email delivery is not configured. Set SMTP_HOST, SMTP_USER and SMTP_PASS in backend/.env ' +
-        'so password reset links can be emailed; until then /auth/forgot-password accepts requests but sends nothing.'
+        'so password reset links can be emailed; until then /auth/forgot-password answers 503 and sends nothing.'
     );
 } else {
     // One real connection at boot: catches a wrong host, port, user or password
     // straight away. Not fatal — the API still serves without email.
     mailer.verify()
-        .then(() => console.log('[EMAIL] SMTP connection verified.'))
+        .then(() => console.log(
+            mailer.isConfigured()
+                ? '[EMAIL] SMTP connection verified.'
+                : '[EMAIL] Using the Ethereal test inbox (development only) — reset emails are previewed, not delivered.'
+        ))
         .catch((err) => console.error(
             `[EMAIL] SMTP check failed: ${err.message}. Password reset emails will not be sent until this is fixed.`
         ));

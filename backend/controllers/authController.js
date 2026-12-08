@@ -150,10 +150,11 @@ exports.forgotPassword = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Valid email is required.' });
         }
 
-        // Without an SMTP endpoint no mail can leave the server. Say so instead of
-        // answering "sent" to a request that silently delivered nothing. This is a
-        // server-wide condition, not per-address, so it reveals nothing about accounts.
-        if (!mailer.isConfigured()) {
+        // Without an SMTP endpoint (and outside the development test-inbox fallback)
+        // no mail can leave the server. Say so instead of answering "sent" to a
+        // request that silently delivered nothing. This is a server-wide condition,
+        // not per-address, so it reveals nothing about accounts.
+        if (!mailer.canSend()) {
             return res.status(503).json({
                 success: false,
                 message: 'Password reset email is not configured on the server. Please contact the administrator.',

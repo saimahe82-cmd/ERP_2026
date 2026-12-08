@@ -1,30 +1,59 @@
 const nodemailer = require('nodemailer');
 
 let transporter = null;
+let usingTestAccount = false;
 
 function isConfigured() {
     const { SMTP_HOST, SMTP_USER, SMTP_PASS } = process.env;
     return Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
 }
 
-function getTransporter() {
+// Without SMTP credentials a local/demo server can still run the whole reset flow
+// through an Ethereal test inbox: the mail is not delivered to a real address, but
+// its preview link is printed to the console. Production never falls back like this,
+// so a deployed server with no SMTP keeps /auth/forgot-password at 503.
+function testInboxEnabled() {
+    return process.env.NODE_ENV !== 'production' && process.env.EMAIL_TEST_INBOX !== 'false';
+}
+
+function canSend() {
+    return isConfigured() || testInboxEnabled();
+}
+
+async function getTransporter() {
     if (transporter) return transporter;
 
-    const { SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_PORT, SMTP_SECURE } = process.env;
-    if (!isConfigured()) {
+    if (isConfigured()) {
+        const { SMTP_HOST, SMTP_USER, SMTP_PASS, SMTP_PORT, SMTP_SECURE } = process.env;
+        const port = Number(SMTP_PORT) || 587;
+        transporter = nodemailer.createTransport({
+            host: SMTP_HOST,
+            port,
+            secure: String(SMTP_SECURE).toLowerCase() === 'true' || port === 465,
+            auth: { user: SMTP_USER, pass: SMTP_PASS },
+        });
+        return transporter;
+    }
+
+    if (!testInboxEnabled()) {
         throw new Error(
             'Email delivery is not configured. Set SMTP_HOST, SMTP_USER and SMTP_PASS in backend/.env ' +
             '(SMTP_PORT and SMTP_SECURE are optional), then restart the server.'
         );
     }
 
-    const port = Number(SMTP_PORT) || 587;
+    const account = await nodemailer.createTestAccount();
     transporter = nodemailer.createTransport({
-        host: SMTP_HOST,
-        port,
-        secure: String(SMTP_SECURE).toLowerCase() === 'true' || port === 465,
-        auth: { user: SMTP_USER, pass: SMTP_PASS },
+        host: account.smtp.host,
+        port: account.smtp.port,
+        secure: account.smtp.secure,
+        auth: { user: account.user, pass: account.pass },
     });
+    usingTestAccount = true;
+    console.log(
+        `[EMAIL] No SMTP configured — using the Ethereal test inbox ${account.user}. ` +
+        'Mail is not delivered to real addresses; a preview link is printed after each send.'
+    );
     return transporter;
 }
 
@@ -67,17 +96,28 @@ function buildPasswordResetEmail({ name, resetUrl, token }) {
 async function sendPasswordResetEmail({ to, name, token }) {
     const baseUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const resetUrl = `${baseUrl}/reset-password?token=${encodeURIComponent(token)}`;
-    const from = process.env.MAIL_FROM || process.env.SMTP_USER;
+    const transport = await getTransporter();
+    const from = process.env.MAIL_FROM ||
+        (usingTestAccount ? 'no-reply@nec.edu' : process.env.SMTP_USER);
 
     const { subject, text, html } = buildPasswordResetEmail({ name, resetUrl, token });
 
-    await getTransporter().sendMail({ from, to, subject, text, html });
+    const info = await transport.sendMail({ from, to, subject, text, html });
+
+    if (usingTestAccount) {
+        const previewUrl = nodemailer.getTestMessageUrl(info);
+        if (previewUrl) {
+            console.log(`[EMAIL] Reset email for ${to} (test inbox, not delivered): ${previewUrl}`);
+        }
+    }
+    return info;
 }
 
 // Opens a connection and authenticates without sending anything, so a wrong host,
 // port or password is reported at startup instead of on the first reset request.
 async function verify() {
-    await getTransporter().verify();
+    const transport = await getTransporter();
+    await transport.verify();
 }
 
-module.exports = { sendPasswordResetEmail, buildPasswordResetEmail, isConfigured, verify };
+module.exports = { sendPasswordResetEmail, buildPasswordResetEmail, isConfigured, canSend, testInboxEnabled, verify };
