@@ -10,6 +10,7 @@ import videoStorage from '../services/videoStorage';
 import AddStudentModal from '../components/AddStudentModal';
 import ActionModal from '../components/ActionModal';
 import { jsPDF } from 'jspdf';
+import { downloadStudentProfilePdf } from '../utils/studentPdf';
 import StudentAnalysis from './StudentAnalysis';
 
 /* ─────────────────────────────────────────────────────────────
@@ -749,21 +750,24 @@ const FacultyDashboard = () => {
     };
 
     const generateStudentPDF = async (email) => {
-        const doc = new jsPDF('p', 'mm', 'a4');
-        const allUsers = await db.getUsers();
-        const s = allUsers.find(u => u.email === email && u.role === 'student');
-        if (!s) { showNotification('⚠️ Student not found.'); return; }
-        doc.setFillColor(41, 128, 185); doc.rect(0, 0, 210, 40, 'F');
-        doc.setTextColor(255, 255, 255); doc.setFontSize(22);
-        doc.text('Student Profile', 105, 25, { align: 'center' });
-        doc.setTextColor(0, 0, 0); doc.setFontSize(10); let y = 55;
-        doc.setFont('helvetica', 'bold');
-        ['Register No', 'Name', 'Year', 'Department', 'Email'].forEach((h, i) => doc.text(h, [20, 60, 70, 110, 150][i], y));
-        y += 8; doc.line(20, y - 5, 190, y - 5); doc.setFont('helvetica', 'normal');
-        [s.registerNo || 'N/A', s.name || email, s.year || 'N/A', s.department || 'N/A', email].forEach((v, i) => doc.text(v, [20, 60, 70, 110, 150][i], y));
-        y += 8;
-        doc.save(`${(s.name || email).replace(' ', '_')}_Profile.pdf`);
-        setIsStudentDetailsOpen(false);
+        try {
+            const allUsers = await db.getUsers();
+            const s = allUsers.find(u => u.email === email && u.role === 'student');
+            if (!s) { showNotification('⚠️ Student not found.'); return; }
+            const [extra, requests] = await Promise.all([
+                db.getStudentExtra(email).catch(() => null),
+                leaveService.getAllRequests().catch(() => []),
+            ]);
+            downloadStudentProfilePdf({
+                user: s,
+                extra: extra || {},
+                requests: requests || [],
+                generatedBy: user?.name,
+            });
+            setIsStudentDetailsOpen(false);
+        } catch (err) {
+            showNotification(`❌ Could not generate the PDF: ${err.message}`);
+        }
     };
 
     const removeStudent = async type => {

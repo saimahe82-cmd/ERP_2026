@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
 import db from '../services/api';
 import useAutoRefresh from '../hooks/useAutoRefresh';
+import { downloadStudentProfilePdf } from '../utils/studentPdf';
 import logo from '../assets/nec-logo.jpeg';
 import './HodDashboard.css';
 
@@ -163,8 +164,26 @@ const HodDashboard = () => {
         URL.revokeObjectURL(url);
     };
 
+    const downloadStudentPDF = async () => {
+        if (!selectedUser || listType !== 'student') return;
+        try {
+            const [extra, requests] = await Promise.all([
+                db.getStudentExtra(selectedUser.email).catch(() => null),
+                leaveService.getRequestsByRole('student').catch(() => []),
+            ]);
+            downloadStudentProfilePdf({
+                user: selectedUser,
+                extra: extra || {},
+                requests: requests || [],
+                generatedBy: user?.name,
+            });
+        } catch (err) {
+            showNotification(`❌ Could not generate the PDF: ${err.message}`);
+        }
+    };
+
     const getYearLabel = (year) => {
-        const labels: Record<string, string> = { '1': '1st Year', '2': '2nd Year', '3': '3rd Year', '4': '4th Year' };
+        const labels = { '1': '1st Year', '2': '2nd Year', '3': '3rd Year', '4': '4th Year' };
         return labels[year] || year;
     };
 
@@ -860,7 +879,15 @@ const HodDashboard = () => {
                                 </>
                             )}
                         </div>
-                        <div style={{ padding: '1rem 1.75rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end' }}>
+                        <div style={{ padding: '1rem 1.75rem', borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                            {listType === 'student' && (
+                                <button onClick={downloadStudentPDF} style={{
+                                    padding: '0.6rem 1.5rem', background: '#10b981', color: '#fff',
+                                    border: 'none', borderRadius: '0.5rem', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer',
+                                }}>
+                                    <i className="fas fa-file-pdf" style={{ marginRight: '0.4rem' }}></i> Download Full PDF
+                                </button>
+                            )}
                             <button onClick={closeUserDetail} style={{
                                 padding: '0.6rem 1.5rem', background: '#f8fafc', color: '#475569',
                                 border: '1px solid #e2e8f0', borderRadius: '0.5rem', fontSize: '0.875rem', fontWeight: 600, cursor: 'pointer',
