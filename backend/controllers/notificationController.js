@@ -58,7 +58,7 @@ exports.markRead = async (req, res) => {
     try {
         const notification = await Notification.findById(req.params.id);
         if (!notification) return res.status(404).json({ success: false, message: 'Notification not found.' });
-        if (notification.userId !== req.user.email) {
+        if (String(notification.userId).toLowerCase() !== String(req.user.email).toLowerCase()) {
             return res.status(403).json({ success: false, message: 'Access denied.' });
         }
         notification.read = true;
@@ -66,15 +66,5 @@ exports.markRead = async (req, res) => {
         res.json({ success: true, notification });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
-    }
-};
-
-exports.deleteOldNotifications = async () => {
-    try {
-        const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
-        const result = await Notification.deleteMany({ createdAt: { $lt: ninetyDaysAgo } });
-        console.log(`[CLEANUP] Deleted ${result.deletedCount} old notifications`);
-    } catch (err) {
-        console.error('[CLEANUP] Failed to delete old notifications:', err.message);
     }
 };

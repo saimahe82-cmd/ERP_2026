@@ -1,4 +1,8 @@
 function errorHandler(err, req, res, next) {
+    // A response already started (e.g. a failed streamed download) must not be
+    // written twice, or Express throws ERR_HTTP_HEADERS_SENT.
+    if (res.headersSent) return next(err);
+
     const requestId = req.headers['x-request-id'] || `req-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
 
     console.error(`[${requestId}] Error:`, err.message);

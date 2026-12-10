@@ -84,9 +84,9 @@ app.use((req, res, next) => {
     next();
 });
 
-// Body parsing
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+// Body parsing — files use the upload routes, so JSON stays small.
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Uploaded files are private: authenticated, attachment-only downloads (no static mount)
 app.use('/uploads', fileRoutes);
@@ -109,20 +109,30 @@ app.get('/api/health', (req, res) => {
     });
 });
 
+// Unknown API paths answer JSON, so the frontend never gets an HTML 404 page.
+app.use('/api', (req, res) => {
+    res.status(404).json({ success: false, message: 'API endpoint not found.' });
+});
+
 // Error handler
 app.use(errorHandler);
 
 // Graceful shutdown
-process.on('SIGTERM', async () => {
-    console.log('SIGTERM received. Shutting down gracefully...');
+async function shutdown(signal) {
+    console.log(`${signal} received. Shutting down gracefully...`);
+    // The persistent local database must be closed properly, or its lock file
+    // stays behind and the next start cannot open the data directory.
+    if (localMongo) {
+        await localMongo.stop().catch((err) => console.error('Local database stop failed:', err.message));
+    }
     await mongoose.connection.close();
     process.exit(0);
-});
-process.on('SIGINT', async () => {
-    console.log('SIGINT received. Shutting down gracefully...');
-    await mongoose.connection.close();
-    process.exit(0);
-});
+}
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
+
+// Set only when the persistent local MongoDB fallback is in use.
+let localMongo = null;
 
 // Start server
 async function start() {
@@ -157,6 +167,7 @@ async function start() {
             const memoryServer = await MongoMemoryServer.create({
                 instance: { dbPath: dataDir, storageEngine: 'wiredTiger', launchTimeout: 60000 },
             });
+            localMongo = memoryServer;
             await mongoose.connect(memoryServer.getUri());
             console.log('Connected to local MongoDB (persistent):', dataDir);
         } catch (localErr) {

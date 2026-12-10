@@ -1,28 +1,31 @@
 const jwt = require('jsonwebtoken');
-const tokenBlacklist = new Set();
+const User = require('../models/User');
 
-function authMiddleware(req, res, next) {
+// Tokens carry the user's tokenVersion. Logging out (or resetting a password)
+// bumps that number, so every token issued before it stops working. Unlike an
+// in-memory deny-list this also holds after a server restart.
+async function authMiddleware(req, res, next) {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({ success: false, message: 'No token provided. Authorization denied.' });
     }
 
     const token = authHeader.split(' ')[1];
-    if (tokenBlacklist.has(token)) {
-        return res.status(401).json({ success: false, message: 'Token has been revoked. Please login again.' });
-    }
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        const user = await User.findById(decoded.id).select('tokenVersion').lean();
+        if (!user) {
+            return res.status(401).json({ success: false, message: 'Token is not valid.' });
+        }
+        if ((decoded.tv || 0) !== (user.tokenVersion || 0)) {
+            return res.status(401).json({ success: false, message: 'Token has been revoked. Please login again.' });
+        }
         req.user = decoded;
         next();
     } catch (err) {
         return res.status(401).json({ success: false, message: 'Token is not valid.' });
     }
-}
-
-function revokeToken(token) {
-    tokenBlacklist.add(token);
 }
 
 function roleMiddleware(...roles) {
@@ -64,4 +67,4 @@ function requireSelfOrRole(getOwnerId, ...roles) {
     };
 }
 
-module.exports = { authMiddleware, roleMiddleware, requireOwnership, requireSelfOrRole, revokeToken, tokenBlacklist };
+module.exports = { authMiddleware, roleMiddleware, requireOwnership, requireSelfOrRole };
