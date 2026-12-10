@@ -2,6 +2,11 @@ const mongoose = require('mongoose');
 
 const studentExtraSchema = new mongoose.Schema({
     email: { type: String, required: true, unique: true, lowercase: true },
+    // Identity fields shown on the student "My Details" form. Without these,
+    // the API accepted the values but Mongoose dropped them silently.
+    registerNo: { type: String, default: '' },
+    personalEmail: { type: String, default: '' },
+    dob: { type: String, default: '' },
     section: { type: String, default: '' },
     cgpa: { type: String, default: '' },
     attendance: { type: String, default: '' },
@@ -40,6 +45,7 @@ const studentExtraSchema = new mongoose.Schema({
     events: [{ type: mongoose.Schema.Types.Mixed }],
     internships: [{ type: mongoose.Schema.Types.Mixed }],
     publications: [{ type: mongoose.Schema.Types.Mixed }],
+    patents: [{ type: mongoose.Schema.Types.Mixed }],
     certifications: { type: mongoose.Schema.Types.Mixed, default: { nptel: [], patents: [], verticals: [] } },
     leetcode: { type: String, default: '' },
     linkedin: { type: String, default: '' },

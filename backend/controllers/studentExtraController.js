@@ -8,6 +8,7 @@ const ALLOWED_UPDATE_FIELDS = [
 
 // Sensitive fields that only the record owner (the student themselves) can see
 const SENSITIVE_FIELDS = [
+    'personalEmail', 'dob',
     'caste', 'community',
     'fatherName', 'fatherPhone', 'fatherOccupation', 'fatherIncome',
     'motherName', 'motherPhone', 'motherOccupation', 'motherIncome',

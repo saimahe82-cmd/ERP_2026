@@ -1087,12 +1087,14 @@ const DashboardView = ({ user, setActivePage }) => {
 ══════════════════════════════════════════════════════════════ */
 const MyDetailsView = ({ user, setActivePage }) => {
     const [saved, setSaved] = useState(false);
+    const [saveError, setSaveError] = useState('');
     const [stats, setStats] = useState({ balance: 12, approved: 0, pending: 0, rejected: 0 });
 
     /* --- Unified Storage Hook --- */
 
     const defaultExtra = useMemo(() => ({
         phone: '', bloodGroup: '', address: '', parentName: '', parentPhone: '',
+        registerNo: user?.registerNo || '', personalEmail: '', dob: '',
         cgpa: '', attendance: '', section: user?.section || '', notes: '',
         internships: [], publications: [], patents: [],
         certifications: { nptel: [], pattern: [], vertical: [], others: [] },
@@ -1193,9 +1195,16 @@ const MyDetailsView = ({ user, setActivePage }) => {
         .reduce((acc, r) => acc + Math.ceil((new Date(r.toDate) - new Date(r.fromDate)) / 86400000) + 1, 0);
 
     const handleSave = async () => {
-        await db.updateStudentExtra(user?.email, extra);
-        setSaved(true);
-        setTimeout(() => setSaved(false), 3000);
+        setSaveError('');
+        try {
+            await db.updateStudentExtra(user?.email, extra);
+            setSaved(true);
+            setTimeout(() => setSaved(false), 3000);
+        } catch (err) {
+            // Previously a failed write was silent, so the form looked saved
+            // while the database was unchanged.
+            setSaveError(err.message || 'Could not save your details. Please try again.');
+        }
     };
 
     /* Reusable history table */
@@ -1264,6 +1273,16 @@ const MyDetailsView = ({ user, setActivePage }) => {
                     {saved ? 'Saved!' : 'Save All Changes'}
                 </button>
             </div>
+
+            {saveError && (
+                <div style={{
+                    margin: '0 2.5rem 1rem', padding: '0.75rem 1rem', borderRadius: '0.625rem',
+                    background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '0.85rem',
+                }}>
+                    <i className="fas fa-exclamation-circle" style={{ marginRight: '0.5rem' }} />
+                    {saveError}
+                </div>
+            )}
 
             <div style={{ padding: '2rem 2.5rem', maxWidth: '980px' }}>
 
