@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import useAutoRefresh from '../hooks/useAutoRefresh';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
@@ -20,6 +21,7 @@ const AdminDashboard = () => {
     const [stats, setStats] = useState(null);
     const [users, setUsers] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [lastUpdated, setLastUpdated] = useState(null);
     const [error, setError] = useState('');
     const [showAddForm, setShowAddForm] = useState(false);
     const [selectedUsers, setSelectedUsers] = useState(new Set());
@@ -59,9 +61,12 @@ const AdminDashboard = () => {
         return data;
     };
 
-    const loadData = async () => {
+    // `silent` keeps existing data on screen while refreshing: no spinner,
+    // no flicker. It is used by the auto-refresh timer and after mutations.
+    const loadData = async (silent = false) => {
+        if (!localStorage.getItem('admin_token')) return;
         try {
-            setLoading(true);
+            if (!silent) setLoading(true);
             setError('');
             const [statsData, usersData] = await Promise.all([
                 apiFetch('/admin/stats'),
@@ -70,12 +75,18 @@ const AdminDashboard = () => {
 
             if (statsData.success) setStats(statsData.stats);
             if (usersData.success) setUsers(usersData.users);
+            setLastUpdated(new Date());
         } catch (err) {
-            setError(err.message || 'Failed to load data.');
+            // A failed poll must not wipe the data already on screen.
+            if (!silent) setError(err.message || 'Failed to load data.');
         } finally {
-            setLoading(false);
+            if (!silent) setLoading(false);
         }
     };
+
+    // Keep stats and the user list current without a page refresh: poll every
+    // 15s, and immediately refetch when the tab is refocused or made visible.
+    useAutoRefresh(() => loadData(true), 15000);
 
     const handleAddUser = async (e) => {
         e.preventDefault();
@@ -109,7 +120,7 @@ const AdminDashboard = () => {
                 setShowAddForm(false);
                 e.target.reset();
                 setSelectedUsers(new Set());
-                loadData();
+                loadData(true);
             } else {
                 setError(data.message || 'Failed to create user.');
             }
@@ -151,7 +162,7 @@ const AdminDashboard = () => {
             });
             if (data.success) {
                 setSelectedUsers(new Set());
-                loadData();
+                loadData(true);
             } else {
                 setError(data.message || 'Failed to remove user.');
             }
@@ -176,7 +187,7 @@ const AdminDashboard = () => {
             });
             if (data.success) {
                 setSelectedUsers(new Set());
-                loadData();
+                loadData(true);
             } else {
                 setError(data.message || 'Failed to remove selected users.');
             }
@@ -249,7 +260,13 @@ const AdminDashboard = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
                 <div>
                     <h1 style={{ margin: 0, color: '#1e293b' }}>Admin Panel</h1>
-                    <p style={{ color: '#64748b', margin: '0.25rem 0 0' }}>Manage students, faculty, and HOD accounts</p>
+                    <p style={{ color: '#64748b', margin: '0.25rem 0 0' }}>
+                        Manage students, faculty, and HOD accounts
+                        <span style={{ display: 'block', fontSize: '0.78rem', marginTop: '0.3rem' }}>
+                            <i className="fas fa-sync-alt" style={{ marginRight: '0.35rem' }}></i>
+                            Auto-updates every 15s{lastUpdated ? ` · last synced ${lastUpdated.toLocaleTimeString()}` : ''}
+                        </span>
+                    </p>
                 </div>
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <button onClick={handleExport} style={{
