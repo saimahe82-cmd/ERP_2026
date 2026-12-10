@@ -6,6 +6,7 @@ import logo from '../assets/nec-logo.jpeg';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
 import useAutoRefresh from '../hooks/useAutoRefresh';
+import { fileToCompressedDataUrl } from '../utils/imageCompression';
 
 /* ══════════════════════════════════════════════════════════════
    SHARED SUB-COMPONENTS
@@ -73,12 +74,13 @@ const Field = ({ label, value, onChange, type = 'text', icon, readOnly = false, 
                         <input
                             type="file"
                             accept="image/*"
-                            onChange={(e) => {
+                            onChange={async (e) => {
                                 const file = e.target.files[0];
-                                if (file) {
-                                    const reader = new FileReader();
-                                    reader.onloadend = () => onChange(reader.result);
-                                    reader.readAsDataURL(file);
+                                if (!file) return;
+                                try {
+                                    onChange(await fileToCompressedDataUrl(file));
+                                } catch (err) {
+                                    window.alert(err.message || 'Could not read that image.');
                                 }
                             }}
                             style={{ ...base, padding: '0.4rem', fontSize: '0.75rem', cursor: 'pointer' }}
@@ -412,18 +414,20 @@ const DashboardView = ({ user, setActivePage }) => {
         }
     };
 
-    const handleODFileUpload = (e, targetProperty) => {
+    const handleODFileUpload = async (e, targetProperty) => {
         const file = e.target.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onloadend = () => {
+        try {
+            const dataUrl = await fileToCompressedDataUrl(file);
             setCompletionData(prev => ({
                 ...prev,
-                [`${targetProperty}Base64`]: reader.result,
+                [`${targetProperty}Base64`]: dataUrl,
                 [`${targetProperty}Name`]: file.name
             }));
-        };
-        reader.readAsDataURL(file);
+        } catch (err) {
+            setSuccessMsg(err.message || 'Could not read that image. Please try again.');
+            setTimeout(() => setSuccessMsg(''), 3000);
+        }
     };
 
     const formatShortDate = (dateStr) => {
@@ -866,13 +870,16 @@ const DashboardView = ({ user, setActivePage }) => {
                                                                 onChange={async (e) => {
                                                                     const file = e.target.files[0];
                                                                     if (!file) return;
-                                                                    const reader = new FileReader();
-                                                                    reader.onloadend = async () => {
-                                                                        await leaveService.uploadMedicalCertificate(req.id, reader.result);
+                                                                    try {
+                                                                        const dataUrl = await fileToCompressedDataUrl(file);
+                                                                        // Pass an object — the service expects { file } or { fileData }.
+                                                                        await leaveService.uploadMedicalCertificate(req.id, { fileData: dataUrl });
                                                                         setSuccessMsg('Medical certificate submitted successfully!');
                                                                         loadData();
-                                                                    };
-                                                                    reader.readAsDataURL(file);
+                                                                    } catch (err) {
+                                                                        setSuccessMsg(err.message || 'Could not upload the certificate. Please try again.');
+                                                                        setTimeout(() => setSuccessMsg(''), 3000);
+                                                                    }
                                                                 }}
                                                             />
                                                             <button
@@ -1535,15 +1542,17 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                                         onChange={async (e) => {
                                                             const file = e.target.files[e.target.files.length - 1];
                                                             if (!file) return;
-                                                            const reader = new FileReader();
-                                                            reader.onload = (re) => {
+                                                            try {
+                                                                const dataUrl = await fileToCompressedDataUrl(file);
                                                                 const newGPAs = {
                                                                     ...extra.semesterGPAs,
-                                                                    [semKey]: { ...semData, marksheet: re.target.result, marksheetName: file.name }
+                                                                    [semKey]: { ...semData, marksheet: dataUrl, marksheetName: file.name }
                                                                 };
                                                                 updateExtra('semesterGPAs', newGPAs);
-                                                            };
-                                                            reader.readAsDataURL(file);
+                                                                setSaveError('');
+                                                            } catch (err) {
+                                                                setSaveError(err.message || 'Could not read that marksheet image.');
+                                                            }
                                                         }}
                                                     />
                                                     <button
