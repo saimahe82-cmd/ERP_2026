@@ -1,15 +1,21 @@
 const LeaveRequest = require('../models/LeaveRequest');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
+const { canAccessStudent } = require('../utils/access');
 const fs = require('fs');
 const path = require('path');
 
 function computeStatus(r) {
+    // An event OD is only finally approved once the verification officer has
+    // checked it, even when the HOD has already acted.
+    const isEventOd = (r.odType || r.odTypeLabel || '').toLowerCase().includes('event');
     const isRejected = r.proctorStatus === 'rejected' ||
         r.classFacultyStatus === 'rejected' ||
         r.hodStatus === 'rejected' ||
-        r.facultyStatus === 'rejected';
-    const isApproved = r.hodStatus === 'approved';
+        r.facultyStatus === 'rejected' ||
+        (isEventOd && r.checkerStatus === 'rejected');
+    const checkerSatisfied = r.checkerStatus === 'approved' || r.checkerStatus === 'not_required';
+    const isApproved = r.hodStatus === 'approved' && (!isEventOd || checkerSatisfied);
     if (isRejected) return 'rejected';
     if (isApproved) return 'approved';
     return 'pending';
@@ -39,9 +45,8 @@ exports.addRequest = async (req, res) => {
         const data = req.body;
         const user = req.user;
 
-        if (!data.studentName || !data.studentEmail) {
-            return res.status(400).json({ success: false, message: 'Student name and email are required.' });
-        }
+        // Name and email are taken from the signed-in account, so the body only
+        // has to carry the leave details.
         if (!data.fromDate || !data.toDate) {
             return res.status(400).json({ success: false, message: 'From date and to date are required.' });
         }
@@ -51,7 +56,14 @@ exports.addRequest = async (req, res) => {
 
         const sanitize = (str) => (typeof str === 'string' ? str.trim() : str);
 
-        const studentEmail = sanitize(data.studentEmail || user.email || '').toLowerCase();
+        // The requester's own address is the only one accepted, so a body cannot
+        // file a request in another student's name.
+        const studentEmail = String(user.email || '').toLowerCase();
+        if (!studentEmail) {
+            return res.status(400).json({ success: false, message: 'Your account has no email address.' });
+        }
+        // A faculty member filing their own leave goes straight to the HOD.
+        const selfService = user.role === 'faculty';
 
         const proctor = await User.findOne({
             role: 'faculty',
@@ -65,7 +77,7 @@ exports.addRequest = async (req, res) => {
         const isEvent = (data.odType || data.odTypeLabel || '').toLowerCase().includes('event');
 
         const newReq = await LeaveRequest.create({
-            studentName: sanitize(data.studentName || user.name),
+            studentName: sanitize(user.name || data.studentName),
             studentEmail: studentEmail,
             requesterRole: user.role === 'faculty' ? 'faculty' : 'student',
             registerNo: sanitize(data.registerNo || user.registerNo || user.email),
@@ -77,10 +89,12 @@ exports.addRequest = async (req, res) => {
             status: 'pending',
             proctorEmail: proctor?.email || null,
             classFacultyEmail: classFaculty?.email || null,
-            proctorStatus: data.proctorStatus || 'pending',
-            classFacultyStatus: data.classFacultyStatus || 'pending',
-            hodStatus: data.hodStatus || 'pending',
-            facultyStatus: data.facultyStatus || 'pending',
+            // Approval flags always start pending: a client must never be able
+            // to pre-approve its own request.
+            proctorStatus: 'pending',
+            classFacultyStatus: 'pending',
+            hodStatus: 'pending',
+            facultyStatus: selfService ? 'approved' : 'pending',
             checkerStatus: isEvent ? 'pending' : 'not_required',
             odType: data.odType || null,
             odTypeLabel: data.odTypeLabel || null,
@@ -138,7 +152,7 @@ exports.getRequestsByStudent = async (req, res) => {
         const { page, limit, skip } = getPagination(req);
         let email = req.query.email || req.user.email;
 
-        if (req.user.role === 'student' && email !== req.user.email) {
+        if (req.user.role === 'student' && String(email).toLowerCase() !== String(req.user.email).toLowerCase()) {
             return res.status(403).json({ success: false, message: 'Access denied. You can only view your own requests.' });
         }
 
@@ -169,7 +183,7 @@ exports.getMyStats = async (req, res) => {
         res.json({
             success: true,
             stats: {
-                balance: (user.leaveBalance || 12) - approvedLeaves,
+                balance: Math.max(0, (user.leaveBalance || 12) - approvedLeaves),
                 approved,
                 pending,
                 rejected,
@@ -285,17 +299,18 @@ exports.facultyApproveLocal = async (req, res) => {
             proctorStatus: 'approved',
             classFacultyStatus: 'approved',
             facultyStatus: 'approved',
-            hodStatus: 'approved',
         }, { new: true });
 
+        // HOD approval is still required; faculty approval does not finish the
+        // workflow on its own.
         const status = computeStatus(updated);
         updated.status = status;
         await updated.save();
 
         await Notification.create({
             userId: updated.studentEmail,
-            message: `Your ${updated.type} request has been fully APPROVED by faculty.`,
-            type: 'success',
+            message: `Your ${updated.type} request has been approved by faculty and forwarded to the HOD.`,
+            type: 'info',
         });
 
         auditLog('APPROVE_LOCAL', id, user.email, 'Fully approved by faculty');
@@ -417,6 +432,20 @@ exports.hodAction = async (req, res) => {
 
         if (!['approved', 'rejected'].includes(action)) {
             return res.status(400).json({ success: false, message: 'Action must be either "approved" or "rejected".' });
+        }
+
+        const existing = await LeaveRequest.findById(id);
+        if (!existing) return res.status(404).json({ success: false, message: 'Request not found.' });
+
+        // An HOD acts only on requests from their own department.
+        const hod = await User.findById(req.user.id).select('department').lean();
+        const hodDepartment = (hod?.department || '').trim().toLowerCase();
+        if (hodDepartment) {
+            const owner = await User.findOne({ email: existing.studentEmail }).select('department').lean();
+            const ownerDepartment = (owner?.department || '').trim().toLowerCase();
+            if (ownerDepartment !== hodDepartment) {
+                return res.status(403).json({ success: false, message: 'Access denied. This request is not from your department.' });
+            }
         }
 
         const updated = await LeaveRequest.findByIdAndUpdate(id, { hodStatus: action }, { new: true });
@@ -580,11 +609,19 @@ exports.deleteRequest = async (req, res) => {
         if (!existing) return res.status(404).json({ success: false, message: 'Request not found.' });
         if (existing.deletedAt) return res.status(400).json({ success: false, message: 'Request has already been deleted.' });
 
-        const isOwner = existing.studentEmail.toLowerCase() === user.email.toLowerCase();
-        const isStaff = ['faculty', 'hod'].includes(user.role);
-        if (!isOwner && !isStaff) {
-            return res.status(403).json({ success: false, message: 'Access denied. You can only delete your own requests.' });
+        const isOwner = existing.studentEmail.toLowerCase() === String(user.email).toLowerCase();
+        if (!isOwner) {
+            // Staff may delete only what they are allowed to see: their proctees,
+            // their class students, or students of their own department.
+            const access = await canAccessStudent(user, existing.studentEmail);
+            if (!access.allowed) {
+                return res.status(403).json({ success: false, message: 'Access denied. You can only delete your own requests.' });
+            }
         }
+
+        // Soft delete first, so a failed file cleanup cannot lose the record.
+        existing.deletedAt = new Date();
+        await existing.save();
 
         // Clean up associated files
         const filesToDelete = [];
@@ -600,10 +637,6 @@ exports.deleteRequest = async (req, res) => {
                 console.warn(`Failed to delete file: ${filePath}`, e.message);
             }
         }
-
-        // Soft delete
-        existing.deletedAt = new Date();
-        await existing.save();
 
         auditLog('DELETE', id, user.email, 'Soft deleted request');
         res.json({ success: true });

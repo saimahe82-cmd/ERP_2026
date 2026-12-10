@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import PrivateRoute from './components/PrivateRoute';
+import AdminRoute from './components/AdminRoute';
 import Welcome from './pages/Welcome';
 import StaffSelection from './pages/StaffSelection';
 import FacultyLogin from './pages/FacultyLogin';
@@ -32,7 +33,11 @@ function App() {
 
                     {/* Admin — separate login at /admin */}
                     <Route path="/admin" element={<AdminLogin />} />
-                    <Route path="/admin-dashboard" element={<AdminDashboard />} />
+                    <Route path="/admin-dashboard" element={
+                        <AdminRoute>
+                            <AdminDashboard />
+                        </AdminRoute>
+                    } />
 
                     {/* Student login */}
                     <Route path="/student-login" element={<StudentLogin />} />

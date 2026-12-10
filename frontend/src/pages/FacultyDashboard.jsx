@@ -644,8 +644,8 @@ const FacultyDashboard = () => {
                 r.registerNo?.toLowerCase().includes(searchQuery.toLowerCase());
             const matchesStatus = statusFilter === 'all' || r.facultyStatus === statusFilter;
             const matchesType = typeFilter === 'all' ||
-                (typeFilter === 'leave' && !r.type?.toLowerCase().includes('od') && !r.type?.toLowerCase().includes('on-duty')) ||
-                (typeFilter === 'od' && (r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty')));
+                (typeFilter === 'leave' && r.leaveType !== 'od') ||
+                (typeFilter === 'od' && r.leaveType === 'od');
             return matchesSearch && matchesStatus && matchesType;
         });
         // Sort by appliedAt descending

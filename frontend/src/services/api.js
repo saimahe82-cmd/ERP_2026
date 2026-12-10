@@ -59,7 +59,7 @@ async function openUpload(relativePath) {
     }
 
     const token = getToken();
-    const base = API_BASE_URL.replace('/api', '');
+    const base = API_BASE_URL.replace(/\/api\/?$/, '');
     const path = relativePath.startsWith('/') ? relativePath : `/${relativePath}`;
     const response = await fetch(`${base}${path}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},

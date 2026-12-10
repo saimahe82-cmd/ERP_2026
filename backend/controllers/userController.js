@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const { canAccessStudent } = require('../utils/access');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -7,9 +8,20 @@ const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 // Never serialize credentials or password-reset secrets to API clients.
 const SAFE_USER_PROJECTION = '-password -refreshToken -passwordResetToken -passwordResetExpires';
 
+function escapeRegex(value) {
+    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 exports.getUsers = async (req, res) => {
     try {
-        const allUsers = await User.find().select(SAFE_USER_PROJECTION);
+        // A faculty member only needs people from their own department; without
+        // this filter the endpoint hands the whole college directory to them.
+        const requester = await User.findById(req.user.id).select('department').lean();
+        const query = {};
+        if (req.user.role === 'faculty' && requester?.department) {
+            query.department = new RegExp(`^${escapeRegex(requester.department)}$`, 'i');
+        }
+        const allUsers = await User.find(query).select(SAFE_USER_PROJECTION);
         res.json({ success: true, users: allUsers });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
@@ -31,7 +43,7 @@ exports.getProctorForStudent = async (req, res) => {
         const studentEmail = req.params.email.toLowerCase();
         const proctor = await User.findOne({
             role: 'faculty',
-            proctees: { $elemMatch: { $regex: new RegExp(`^${studentEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } }
+            proctees: { $elemMatch: { $regex: new RegExp(`^${escapeRegex(studentEmail)}$`, 'i') } }
         }).select(SAFE_USER_PROJECTION);
         if (!proctor) return res.json({ success: true, user: null });
         res.json({ success: true, user: proctor });
@@ -45,7 +57,7 @@ exports.getClassFacultyForStudent = async (req, res) => {
         const studentEmail = req.params.email.toLowerCase();
         const faculty = await User.findOne({
             role: 'faculty',
-            students: { $elemMatch: { $regex: new RegExp(`^${studentEmail.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') } }
+            students: { $elemMatch: { $regex: new RegExp(`^${escapeRegex(studentEmail)}$`, 'i') } }
         }).select(SAFE_USER_PROJECTION);
         if (!faculty) return res.json({ success: true, user: null });
         res.json({ success: true, user: faculty });
@@ -59,18 +71,33 @@ exports.updateUser = async (req, res) => {
         const { id } = req.params;
         const isSelf = req.user.id === id;
         const isStaff = ['faculty', 'hod'].includes(req.user.role);
-        if (!isSelf && !isStaff) {
-            return res.status(403).json({ success: false, message: 'Access denied. You can only update your own profile.' });
-        }
 
-        // Email is both the login identifier and the password-reset destination, so
-        // letting staff change someone else's address hands them that account.
-        if (req.body.email !== undefined && !isSelf) {
-            return res.status(403).json({ success: false, message: 'Only an administrator can change another user\'s email.' });
+        const existingUser = await User.findById(id);
+        if (!existingUser) return res.status(404).json({ success: false, message: 'User not found.' });
+
+        if (!isSelf) {
+            if (!isStaff) {
+                return res.status(403).json({ success: false, message: 'Access denied. You can only update your own profile.' });
+            }
+            // Same rule as the file and student-record endpoints: a faculty
+            // member may only edit their proctees / class students, an HOD only
+            // students of their own department.
+            const access = await canAccessStudent(req.user, existingUser.email);
+            if (!access.allowed) {
+                return res.status(403).json({ success: false, message: 'Access denied. This student is not assigned to you.' });
+            }
+            // Email is both the login identifier and the password-reset
+            // destination, so staff must not change someone else's address.
+            if (req.body.email !== undefined) {
+                return res.status(403).json({ success: false, message: 'Only an administrator can change another user\'s email.' });
+            }
         }
 
         const ALLOWED_FIELDS = ['name', 'email', 'phone', 'parentPhone', 'accommodation', 'vertical', 'address', 'guardianName', 'guardianPhone', 'department', 'subject', 'registerNo', 'year'];
         if (isStaff) ALLOWED_FIELDS.push('leaveBalance');
+        // Password changes only for the account owner, never for someone else.
+        if (isSelf) ALLOWED_FIELDS.push('password');
+        if (isSelf && existingUser.role === 'faculty') ALLOWED_FIELDS.push('proctees', 'students');
 
         const updates = {};
         for (const key of ALLOWED_FIELDS) {
@@ -81,6 +108,36 @@ exports.updateUser = async (req, res) => {
         if (Object.keys(updates).length === 0) {
             return res.status(400).json({ success: false, message: 'No valid fields to update.' });
         }
+
+        // Student lists are emails. Only add a student from the same department;
+        // removing one always works, so a moved student can be cleaned up.
+        for (const key of ['proctees', 'students']) {
+            if (updates[key] === undefined) continue;
+            if (!Array.isArray(updates[key])) {
+                return res.status(400).json({ success: false, message: `${key} must be a list of emails.` });
+            }
+            const next = updates[key].map((e) => String(e || '').trim().toLowerCase()).filter(Boolean);
+            const current = (existingUser[key] || []).map((e) => String(e).toLowerCase());
+            const additions = next.filter((e) => !current.includes(e));
+
+            if (additions.length > 0) {
+                const facultyDept = (existingUser.department || '').trim();
+                const students = await User.find({ email: { $in: additions }, role: 'student' }).select('email department');
+                const found = new Set(students.map((s) => s.email.toLowerCase()));
+                const missing = additions.filter((e) => !found.has(e));
+                if (missing.length > 0) {
+                    return res.status(400).json({ success: false, message: `Not a student account: ${missing.join(', ')}` });
+                }
+                if (facultyDept) {
+                    const wrongDept = students.filter((s) => (s.department || '').toLowerCase() !== facultyDept.toLowerCase());
+                    if (wrongDept.length > 0) {
+                        return res.status(403).json({ success: false, message: `Cannot add a student from another department: ${wrongDept.map((s) => s.email).join(', ')}` });
+                    }
+                }
+            }
+            updates[key] = next;
+        }
+
         if (updates.email) {
             const normalizedEmail = String(updates.email).trim().toLowerCase();
             if (!EMAIL_REGEX.test(normalizedEmail)) {
@@ -91,15 +148,20 @@ exports.updateUser = async (req, res) => {
                 return res.status(409).json({ success: false, message: 'That email is already in use by another account.' });
             }
             updates.email = normalizedEmail;
+            // The token carries the old address; force one fresh login so the
+            // session and the stored email cannot drift apart.
+            if (normalizedEmail !== String(existingUser.email).toLowerCase()) {
+                updates.tokenVersion = (existingUser.tokenVersion || 0) + 1;
+            }
         }
         if (updates.password) {
             if (!PASSWORD_REGEX.test(updates.password)) {
                 return res.status(400).json({ success: false, message: 'Password must be at least 8 characters with uppercase, lowercase, and number.' });
             }
             updates.password = await bcrypt.hash(updates.password, 10);
+            // Changing the password ends every existing session.
+            updates.tokenVersion = (existingUser.tokenVersion || 0) + 1;
         }
-        const existingUser = await User.findById(id);
-        if (!existingUser) return res.status(404).json({ success: false, message: 'User not found.' });
 
         const user = await User.findByIdAndUpdate(id, updates, { new: true }).select(SAFE_USER_PROJECTION);
         res.json({ success: true, user });
@@ -188,10 +250,10 @@ exports.getUsersByDepartment = async (req, res) => {
         }
 
         const [students, faculty] = await Promise.all([
-            User.find({ role: 'student', department: { $regex: new RegExp(`^${hodDepartment}$`, 'i') } })
+            User.find({ role: 'student', department: { $regex: new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i') } })
                 .select(SAFE_USER_PROJECTION)
                 .sort({ name: 1 }),
-            User.find({ role: 'faculty', department: { $regex: new RegExp(`^${hodDepartment}$`, 'i') } })
+            User.find({ role: 'faculty', department: { $regex: new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i') } })
                 .select(SAFE_USER_PROJECTION)
                 .sort({ name: 1 }),
         ]);
@@ -214,9 +276,15 @@ exports.getUsersByDepartment = async (req, res) => {
 exports.getAllStudents = async (req, res) => {
     try {
         const { year, department } = req.query;
+        const hod = await User.findById(req.user.id).select('department').lean();
+        const hodDepartment = (hod?.department || '').trim();
+
         const query = { role: 'student' };
         if (year) query.year = year;
         if (department) query.department = department;
+        // An HOD only ever sees their own department, whatever the query asks for.
+        if (hodDepartment) query.department = new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i');
+
         const students = await User.find(query)
             .select('-password -refreshToken -passwordResetToken -passwordResetExpires -__v')
             .sort({ year: 1, name: 1 });
@@ -229,8 +297,13 @@ exports.getAllStudents = async (req, res) => {
 exports.getAllFaculty = async (req, res) => {
     try {
         const { department } = req.query;
+        const hod = await User.findById(req.user.id).select('department').lean();
+        const hodDepartment = (hod?.department || '').trim();
+
         const query = { role: 'faculty' };
         if (department) query.department = department;
+        if (hodDepartment) query.department = new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i');
+
         const faculty = await User.find(query)
             .select('-password -refreshToken -passwordResetToken -passwordResetExpires -__v')
             .sort({ name: 1 });

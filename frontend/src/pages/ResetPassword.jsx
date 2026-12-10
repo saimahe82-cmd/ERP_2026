@@ -68,7 +68,8 @@ const ResetPassword = () => {
             setNewPassword('');
             setConfirmPassword('');
             setTimeout(() => {
-                window.location.href = '/faculty-login';
+                // Role-neutral landing page: the account may be a student's.
+                window.location.href = '/';
             }, 1500);
         } catch (err) {
             setError(err.message || 'Unable to reset your password. The link may have expired.');

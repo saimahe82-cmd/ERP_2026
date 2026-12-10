@@ -191,8 +191,8 @@ const HodDashboard = () => {
     const filteredRequests = currentRequests.filter(r => {
         if (statusFilter !== 'all' && r.status !== statusFilter) return false;
         if (typeFilter !== 'all') {
-            if (typeFilter === 'od' && !(r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty'))) return false;
-            if (typeFilter === 'leave' && (r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty'))) return false;
+            if (typeFilter === 'od' && r.leaveType !== 'od') return false;
+            if (typeFilter === 'leave' && r.leaveType === 'od') return false;
         }
         return true;
     });
@@ -740,10 +740,10 @@ const HodDashboard = () => {
                                             <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
                                                 {listType === 'student'
                                                     ? ['Name', 'Email', 'Register No', 'Department', 'Year', 'Action'].map(h => (
-                                                        <th key={h} style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
+                                                        <th key={h} style={{ padding: '1rem 0.75rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
                                                     ))
                                                     : ['Name', 'Email', 'Department', 'Subject', 'Action'].map(h => (
-                                                        <th key={h} style={{ padding: '1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
+                                                        <th key={h} style={{ padding: '1rem 0.75rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
                                                     ))}
                                             </tr>
                                         </thead>
@@ -752,10 +752,10 @@ const HodDashboard = () => {
                                                 <tr key={user.id || user._id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.2s', cursor: 'pointer' }}>
                                                     {listType === 'student' ? (
                                                         <>
-                                                            <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>{user.name}</td>
-                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.email}</td>
-                                                            <td style={{ padding: '1rem', color: '#334155', fontSize: '0.8125rem', fontWeight: 500 }}>{user.registerNo || '-'}</td>
-                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.department || '-'}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>{user.name}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.email}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', color: '#334155', fontSize: '0.8125rem', fontWeight: 500 }}>{user.registerNo || '-'}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.department || '-'}</td>
                                                             <td style={{ padding: '1rem' }}>
                                                                 <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', background: '#e0e7ff', color: '#4f46e5', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600 }}>
                                                                     {getYearLabel(user.year) || '-'}
@@ -773,10 +773,10 @@ const HodDashboard = () => {
                                                         </>
                                                     ) : (
                                                         <>
-                                                            <td style={{ padding: '1rem', fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>{user.name}</td>
-                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.email}</td>
-                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.department || '-'}</td>
-                                                            <td style={{ padding: '1rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.subject || '-'}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', fontWeight: 600, color: '#1e293b', fontSize: '0.875rem' }}>{user.name}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.email}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.department || '-'}</td>
+                                                            <td style={{ padding: '1rem 0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.subject || '-'}</td>
                                                             <td style={{ padding: '1rem' }}>
                                                                 <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} style={{
                                                                     display: 'flex', alignItems: 'center', gap: '0.4rem',

@@ -29,8 +29,10 @@ const AdminDashboard = () => {
 
     // Check admin auth on mount
     useEffect(() => {
+        // AdminRoute already checked the token; here we only make sure the
+        // session is real before loading data.
         const token = localStorage.getItem('admin_token');
-        if (!token || localStorage.getItem('is_admin') !== 'true') {
+        if (!token) {
             navigate('/admin');
             return;
         }
@@ -53,6 +55,12 @@ const AdminDashboard = () => {
             data = await res.json();
         } else {
             throw new Error(`Server error (${res.status}): ${res.statusText}`);
+        }
+
+        if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem('admin_token');
+            navigate('/admin');
+            throw new Error(data.message || 'Admin session expired. Please sign in again.');
         }
 
         if (!res.ok) {

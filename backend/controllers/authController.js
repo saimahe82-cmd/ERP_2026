@@ -2,7 +2,6 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
-const { revokeToken } = require('../middleware/auth');
 const mailer = require('../utils/mailer');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -16,7 +15,7 @@ function hashResetToken(token) {
 
 function generateToken(user) {
     return jwt.sign(
-        { id: user._id, email: user.email, role: user.role, name: user.name },
+        { id: user._id, email: user.email, role: user.role, name: user.name, tv: user.tokenVersion || 0 },
         process.env.JWT_SECRET,
         { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
     );
@@ -49,7 +48,9 @@ async function handleLogin(req, res, allowedRoles, errorMessage) {
         }
 
         const user = await User.findOne({ email: email.toLowerCase() });
-        if (!user) return res.status(404).json({ success: false, message: 'Account not found. Please sign up first.' });
+        // Same answer whether the address exists or the password is wrong, so
+        // the login form cannot be used to discover registered emails.
+        if (!user) return res.status(401).json({ success: false, message: 'Invalid email or password.' });
         if (!allowedRoles.includes(user.role)) {
             return res.status(400).json({ success: false, message: errorMessage });
         }
@@ -66,7 +67,7 @@ async function handleLogin(req, res, allowedRoles, errorMessage) {
                 user.failedLoginAttempts = 0;
             }
             await user.save();
-            return res.status(400).json({ success: false, message: 'Incorrect password.' });
+            return res.status(401).json({ success: false, message: 'Invalid email or password.' });
         }
 
         user.failedLoginAttempts = 0;
@@ -125,14 +126,10 @@ exports.refreshToken = async (req, res) => {
 
 exports.logout = async (req, res) => {
     try {
-        const authHeader = req.headers.authorization;
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-            const token = authHeader.split(' ')[1];
-            revokeToken(token);
-        }
         const user = await User.findById(req.user.id);
         if (user) {
             user.refreshToken = null;
+            user.tokenVersion = (user.tokenVersion || 0) + 1;
             await user.save();
         }
         res.json({ success: true, message: 'Logged out successfully.' });
@@ -150,10 +147,11 @@ exports.forgotPassword = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Valid email is required.' });
         }
 
-        // Without an SMTP endpoint no mail can leave the server. Say so instead of
-        // answering "sent" to a request that silently delivered nothing. This is a
-        // server-wide condition, not per-address, so it reveals nothing about accounts.
-        if (!mailer.isConfigured()) {
+        // Without an SMTP endpoint (and outside the development test-inbox fallback)
+        // no mail can leave the server. Say so instead of answering "sent" to a
+        // request that silently delivered nothing. This is a server-wide condition,
+        // not per-address, so it reveals nothing about accounts.
+        if (!mailer.canSend()) {
             return res.status(503).json({
                 success: false,
                 message: 'Password reset email is not configured on the server. Please contact the administrator.',
@@ -205,6 +203,9 @@ exports.resetPassword = async (req, res) => {
         user.password = await bcrypt.hash(newPassword, 10);
         user.passwordResetToken = null;
         user.passwordResetExpires = null;
+        // A reset ends every existing session, including stolen tokens.
+        user.refreshToken = null;
+        user.tokenVersion = (user.tokenVersion || 0) + 1;
         await user.save();
 
         res.json({ success: true, message: 'Password reset successfully.' });

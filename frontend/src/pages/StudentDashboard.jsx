@@ -781,7 +781,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                             <div style={{ flex: 1, minWidth: 0 }}>
                                                 <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                                     {(() => {
-                                                        if (req.type.toLowerCase().includes('od')) {
+                                                        if (req.leaveType === 'od') {
                                                             if (req.reason?.includes('Event Type:')) {
                                                                 const typeStr = req.reason.split('\n').find(l => l.startsWith('Event Type:'))?.replace('Event Type:', '').trim();
                                                                 if (typeStr && typeStr !== '-') return typeStr;
@@ -1181,8 +1181,8 @@ const MyDetailsView = ({ user, setActivePage }) => {
     useEffect(() => { refreshStatsAndLeaves(); }, [refreshStatsAndLeaves]);
     useAutoRefresh(refreshStatsAndLeaves, 60000);
 
-    const leaveOnly = allLeaves.filter(r => !r.type?.toLowerCase().includes('od') && !r.type?.toLowerCase().includes('on-duty'));
-    const odOnly = allLeaves.filter(r => r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty'));
+    const leaveOnly = allLeaves.filter(r => r.leaveType !== 'od');
+    const odOnly = allLeaves.filter(r => r.leaveType === 'od');
 
     const leaveDaysUsed = leaveOnly
         .filter(r => r.status === 'approved')

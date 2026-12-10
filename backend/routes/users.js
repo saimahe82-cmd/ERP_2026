@@ -7,7 +7,9 @@ router.get('/', authMiddleware, roleMiddleware('faculty', 'hod'), userController
 router.get('/by-email/:email', authMiddleware, userController.getUserByEmail);
 router.get('/proctor/:email', authMiddleware, roleMiddleware('faculty', 'hod'), userController.getProctorForStudent);
 router.get('/class-faculty/:email', authMiddleware, roleMiddleware('faculty', 'hod'), userController.getClassFacultyForStudent);
-router.put('/:id', authMiddleware, roleMiddleware('faculty', 'hod'), userController.updateUser);
+// Any signed-in user may reach this route; the controller allows only the
+// account owner or staff with access to that student.
+router.put('/:id', authMiddleware, userController.updateUser);
 router.post('/link-student', authMiddleware, roleMiddleware('faculty', 'hod'), userController.linkStudentByEmail);
 router.get('/students/:facultyEmail/:type', authMiddleware, roleMiddleware('faculty', 'hod'), userController.getStudentsForFaculty);
 router.get('/by-department', authMiddleware, roleMiddleware('hod'), userController.getUsersByDepartment);
