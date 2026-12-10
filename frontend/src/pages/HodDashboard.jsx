@@ -191,8 +191,8 @@ const HodDashboard = () => {
     const filteredRequests = currentRequests.filter(r => {
         if (statusFilter !== 'all' && r.status !== statusFilter) return false;
         if (typeFilter !== 'all') {
-            if (typeFilter === 'od' && !(r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty'))) return false;
-            if (typeFilter === 'leave' && (r.type?.toLowerCase().includes('od') || r.type?.toLowerCase().includes('on-duty'))) return false;
+            if (typeFilter === 'od' && r.leaveType !== 'od') return false;
+            if (typeFilter === 'leave' && r.leaveType === 'od') return false;
         }
         return true;
     });
