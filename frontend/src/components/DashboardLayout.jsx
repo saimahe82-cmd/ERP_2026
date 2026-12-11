@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Sidebar from './Sidebar';
-import Topbar from './Topbar';
 
 const DashboardLayout = () => {
     const { user, logout } = useAuth();
