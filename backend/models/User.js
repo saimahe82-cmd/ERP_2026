@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema({
     registerNo: { type: String, default: '' },
     department: { type: String, default: '' },
     year: { type: String, default: '' },
+    semester: { type: String, default: '' },
     phone: { type: String, default: '' },
     parentPhone: { type: String, default: '' },
     accommodation: { type: String, default: '' },

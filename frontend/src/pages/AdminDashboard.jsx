@@ -25,6 +25,7 @@ const AdminDashboard = () => {
     const [error, setError] = useState('');
     const [showAddForm, setShowAddForm] = useState(false);
     const [selectedUsers, setSelectedUsers] = useState(new Set());
+    const [formRole, setFormRole] = useState('student');
     const navigate = useNavigate();
 
     // Check admin auth on mount
@@ -394,11 +395,29 @@ const AdminDashboard = () => {
                             </div>
                             <div className="erp-field">
                                 <label className="erp-label" htmlFor="admin-role">Role</label>
-                                <select className="erp-select" id="admin-role" name="role" defaultValue="student">
+                                <select className="erp-select" id="admin-role" name="role" defaultValue="student" onChange={(e) => setFormRole(e.target.value)}>
                                     <option value="student">Student</option>
                                     <option value="faculty">Faculty</option>
                                     <option value="hod">HOD</option>
                                     <option value="od_checker">OD Checker</option>
+                                </select>
+                            </div>
+                            <div className="erp-field" style={{ display: formRole === 'student' ? 'block' : 'none' }}>
+                                <label className="erp-label" htmlFor="admin-year">Year</label>
+                                <select className="erp-select" id="admin-year" name="year">
+                                    <option value="">Select year</option>
+                                    <option value="1">1st Year</option>
+                                    <option value="2">2nd Year</option>
+                                    <option value="3">3rd Year</option>
+                                    <option value="4">4th Year</option>
+                                </select>
+                            </div>
+                            <div className="erp-field" style={{ display: formRole === 'student' ? 'block' : 'none' }}>
+                                <label className="erp-label" htmlFor="admin-semester">Semester</label>
+                                <select className="erp-select" id="admin-semester" name="semester">
+                                    <option value="">Select semester</option>
+                                    <option value="1">1st Semester</option>
+                                    <option value="2">2nd Semester</option>
                                 </select>
                             </div>
                             <div className="erp-field">
