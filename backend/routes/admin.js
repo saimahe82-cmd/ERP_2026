@@ -5,7 +5,10 @@ const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const StudentExtra = require('../models/StudentExtra');
+const AuditLog = require('../models/AuditLog');
 const { adminLoginLimiter } = require('../utils/rateLimits');
+const { validate } = require('../middleware/validate');
+const schemas = require('../validation/schemas');
 
 // Constant-time comparison, so response timing does not leak how much of the
 // password matched (plain === short-circuits on the first differing byte).
@@ -52,7 +55,7 @@ function adminAuth(req, res, next) {
 // ============================================================
 // POST /api/admin/login — Admin login
 // ============================================================
-router.post('/login', adminLoginLimiter, (req, res) => {
+router.post('/login', adminLoginLimiter, validate(schemas.adminLogin), (req, res) => {
     try {
         const { username, password } = req.body;
         if (!username || !password) {
@@ -67,7 +70,8 @@ router.post('/login', adminLoginLimiter, (req, res) => {
         }
         return res.status(401).json({ success: false, message: 'Invalid admin credentials.' });
     } catch (err) {
-        return res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        return res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 
@@ -110,7 +114,26 @@ router.get('/stats', adminAuth, async (req, res) => {
             },
         });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
+    }
+});
+
+// ============================================================
+// GET /api/admin/audit-logs — Recent security-relevant changes
+// ============================================================
+router.get('/audit-logs', adminAuth, async (req, res) => {
+    try {
+        const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 50, 1), 200);
+        const query = {};
+        if (req.query.entityId) query.entityId = String(req.query.entityId).slice(0, 128);
+        if (req.query.actor) query.actorEmail = String(req.query.actor).toLowerCase().slice(0, 255);
+
+        const logs = await AuditLog.find(query).sort({ createdAt: -1 }).limit(limit).lean();
+        res.json({ success: true, logs, count: logs.length });
+    } catch (err) {
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 
@@ -133,14 +156,15 @@ router.get('/users', adminAuth, async (req, res) => {
 
         res.json({ success: true, users, count: users.length });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 
 // ============================================================
 // POST /api/admin/users — Add a new user (admin only)
 // ============================================================
-router.post('/users', adminAuth, async (req, res) => {
+router.post('/users', adminAuth, validate(schemas.adminCreateUser), async (req, res) => {
     try {
         const { name, email, password, role, department, ...extraFields } = req.body;
 
@@ -189,7 +213,8 @@ router.post('/users', adminAuth, async (req, res) => {
 
         res.status(201).json({ success: true, user: userObj, message: 'User created successfully.' });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 
@@ -219,7 +244,8 @@ router.delete('/users/batch', adminAuth, async (req, res) => {
             deletedCount: result.deletedCount,
         });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 
@@ -237,7 +263,8 @@ router.delete('/users/:id', adminAuth, async (req, res) => {
         }
         res.json({ success: true, message: `User ${user.email} removed successfully.` });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 
@@ -286,7 +313,8 @@ router.get('/export', adminAuth, async (req, res) => {
         res.setHeader('Content-Disposition', `attachment; filename="users-${new Date().toISOString().split('T')[0]}.csv"`);
         res.send(csv);
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 
@@ -378,7 +406,8 @@ router.get('/students/export', adminAuth, async (req, res) => {
             return exportStudentCSV(req, res, studentData);
         }
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 });
 

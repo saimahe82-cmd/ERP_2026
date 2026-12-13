@@ -22,7 +22,7 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
         }
     }, [targetEmail]);
 
-    // Mock AI Analysis Generator
+    // Rule-based profile scoring. No external model or LLM is called.
     const generateAnalysis = async () => {
         const email = targetUser?.email?.toLowerCase();
         let extra = {};
@@ -103,7 +103,7 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
         setView('loading');
 
         const msgs = [
-            "Initializing Nexus AI Core...",
+            "Reading your academic profile...",
             "Scanning Student Database...",
             "Evaluating Academic Records...",
             "Analyzing Project Repositories...",
@@ -157,7 +157,7 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
                         <button className="back-btn" onClick={() => onClose ? onClose() : navigate('/student-dashboard')}>
                             <i className="fas fa-arrow-left"></i> {onClose ? 'Back to Profile' : 'Back to Dashboard'}
                         </button>
-                        <div style={{ fontWeight: 800, fontSize: '1.25rem', color: '#f8fafc', letterSpacing: '2px' }}>NEXUS AI</div>
+                        <div style={{ fontWeight: 800, fontSize: '1.25rem', color: '#f8fafc', letterSpacing: '2px' }}>PROFILE INSIGHTS</div>
                     </nav>
 
                     <div className="result-view">
@@ -190,7 +190,7 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
                                     <div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, analysis.projCount * 20)}%`, background: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' }}></div></div>
                                 </div>
                                 <div className="progress-item" style={{ marginTop: '2rem' }}>
-                                    <div className="progress-header" style={{ color: '#fde047' }}><span>Overall AI Score</span> <span>{analysis.score} / 100</span></div>
+                                    <div className="progress-header" style={{ color: '#fde047' }}><span>Overall Profile Score</span> <span>{analysis.score} / 100</span></div>
                                     <div className="progress-track" style={{ height: '12px' }}><div className="progress-fill" style={{ width: `${analysis.score}%`, background: 'linear-gradient(90deg, #f59e0b, #fde047)' }}></div></div>
                                 </div>
                             </div>
@@ -266,7 +266,7 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
                     </div>
                     <h1 className="title-main">Discover Your<br />True Potential</h1>
                     <p className="subtitle">
-                        Initiate our advanced AI analysis sequence. We will intelligently map your academic performance, project contributions, and extracurricular achievements to visualize your unique career path.
+                        Start the profile review. We combine your academic performance, project contributions, and extracurricular achievements into one view of your progress.
                     </p>
                     <button className="analyze-btn" onClick={handleAnalyze}>
                         Analyze My Profile <i className="fas fa-rocket"></i>

@@ -5,3 +5,11 @@
 frontend/build/
 frontend/.git/
 .playwright-mcp/
+# Internal notes and launch scratch files; not part of the product.
+phrases.txt
+launch-posts.md
+# Local security smoke test contains demo credentials.
+security-smoke.js
+# Local run logs.
+backend/backend-server.log
+frontend/frontend-server.log

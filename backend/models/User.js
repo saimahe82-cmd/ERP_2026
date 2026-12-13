@@ -7,6 +7,11 @@ const userSchema = new mongoose.Schema({
     password: { type: String, required: true },
     role: { type: String, enum: ['student', 'faculty', 'hod', 'od_checker'], required: true },
     registerNo: { type: String, default: '' },
+    // School class/section are plain labels for now; the timetable/classes
+    // module (deferred) will replace them with real references later.
+    className: { type: String, default: '' },
+    section: { type: String, default: '' },
+    admissionNo: { type: String, default: '' },
     department: { type: String, default: '' },
     year: { type: String, default: '' },
     semester: { type: String, default: '' },
@@ -21,6 +26,16 @@ const userSchema = new mongoose.Schema({
     leaveBalance: { type: Number, default: 12 },
     proctees: [{ type: String }],
     students: [{ type: String }],
+    // Account lockout is tracked per client IP. A single attacker must not be
+    // able to lock every user out of their account with five bad guesses.
+    loginFailures: [{
+        _id: false,
+        ip: { type: String, required: true },
+        attempts: { type: Number, default: 0 },
+        lastAttemptAt: { type: Date, default: null },
+        lockUntil: { type: Date, default: null },
+    }],
+    // Legacy account-wide counters, kept so older documents still load.
     failedLoginAttempts: { type: Number, default: 0 },
     lockUntil: { type: Date, default: null },
     refreshToken: { type: String, default: null },

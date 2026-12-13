@@ -1,6 +1,6 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
-const { canAccessStudent } = require('../utils/access');
+const { canAccessStudent, isSameDepartment } = require('../utils/access');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -14,39 +14,50 @@ function escapeRegex(value) {
 
 exports.getUsers = async (req, res) => {
     try {
-        // A faculty member only needs people from their own department; without
-        // this filter the endpoint hands the whole college directory to them.
+        // Faculty and HODs only need people from their own department. An
+        // account with no department is rejected instead of seeing everyone.
         const requester = await User.findById(req.user.id).select('department').lean();
-        const query = {};
-        if (req.user.role === 'faculty' && requester?.department) {
-            query.department = new RegExp(`^${escapeRegex(requester.department)}$`, 'i');
+        const requesterDepartment = (requester?.department || '').trim();
+        if (!requesterDepartment) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
         }
+        const query = {
+            department: new RegExp(`^${escapeRegex(requesterDepartment)}$`, 'i'),
+        };
         const allUsers = await User.find(query).select(SAFE_USER_PROJECTION);
         res.json({ success: true, users: allUsers });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
 exports.getUserByEmail = async (req, res) => {
     try {
         const targetEmail = req.params.email.toLowerCase();
-        // A student only ever needs their own profile. Without this check any
-        // signed-in student could enumerate the whole directory by email.
-        if (req.user.role === 'student' && targetEmail !== String(req.user.email || '').toLowerCase()) {
-            return res.status(403).json({ success: false, message: 'Access denied. You can only view your own profile.' });
+        // Every role goes through the same rule: own profile, a student you are
+        // assigned to, or (for an HOD) someone in your department. Without this
+        // any signed-in user could read the whole directory by email.
+        const access = await canAccessStudent(req.user, targetEmail);
+        if (!access.allowed) {
+            return res.status(403).json({ success: false, message: 'Access denied. You cannot view this profile.' });
         }
         const user = await User.findOne({ email: targetEmail }).select(SAFE_USER_PROJECTION);
         if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
         res.json({ success: true, user });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
 exports.getProctorForStudent = async (req, res) => {
     try {
         const studentEmail = req.params.email.toLowerCase();
+        const access = await canAccessStudent(req.user, studentEmail);
+        if (!access.allowed) {
+            return res.status(403).json({ success: false, message: 'Access denied. This student is not assigned to you.' });
+        }
         const proctor = await User.findOne({
             role: 'faculty',
             proctees: { $elemMatch: { $regex: new RegExp(`^${escapeRegex(studentEmail)}$`, 'i') } }
@@ -54,13 +65,18 @@ exports.getProctorForStudent = async (req, res) => {
         if (!proctor) return res.json({ success: true, user: null });
         res.json({ success: true, user: proctor });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
 exports.getClassFacultyForStudent = async (req, res) => {
     try {
         const studentEmail = req.params.email.toLowerCase();
+        const access = await canAccessStudent(req.user, studentEmail);
+        if (!access.allowed) {
+            return res.status(403).json({ success: false, message: 'Access denied. This student is not assigned to you.' });
+        }
         const faculty = await User.findOne({
             role: 'faculty',
             students: { $elemMatch: { $regex: new RegExp(`^${escapeRegex(studentEmail)}$`, 'i') } }
@@ -68,7 +84,8 @@ exports.getClassFacultyForStudent = async (req, res) => {
         if (!faculty) return res.json({ success: true, user: null });
         res.json({ success: true, user: faculty });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -99,7 +116,10 @@ exports.updateUser = async (req, res) => {
             }
         }
 
-        const ALLOWED_FIELDS = ['name', 'email', 'phone', 'parentPhone', 'accommodation', 'vertical', 'address', 'guardianName', 'guardianPhone', 'department', 'subject', 'registerNo', 'year'];
+        // Department is assigned by an administrator, never by the account
+        // owner: a self-service change would let an HOD switch into another
+        // department and read its records.
+        const ALLOWED_FIELDS = ['name', 'email', 'phone', 'parentPhone', 'accommodation', 'vertical', 'address', 'guardianName', 'guardianPhone', 'subject', 'registerNo', 'year', 'className', 'section', 'admissionNo'];
         if (isStaff) ALLOWED_FIELDS.push('leaveBalance');
         // Password changes only for the account owner, never for someone else.
         if (isSelf) ALLOWED_FIELDS.push('password');
@@ -172,7 +192,8 @@ exports.updateUser = async (req, res) => {
         const user = await User.findByIdAndUpdate(id, updates, { new: true }).select(SAFE_USER_PROJECTION);
         res.json({ success: true, user });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -217,7 +238,8 @@ exports.linkStudentByEmail = async (req, res) => {
         await User.findByIdAndUpdate(faculty._id, { [listKey]: [...currentList, student.email] });
         res.json({ success: true, user: student });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -236,13 +258,22 @@ exports.getStudentsForFaculty = async (req, res) => {
         const faculty = await User.findOne({ email: facultyEmail.toLowerCase() });
         if (!faculty) return res.status(404).json({ success: false, message: 'Faculty not found.' });
 
+        // An HOD may only inspect faculty from their own department.
+        if (isHod && !isSelf) {
+            const hod = await User.findById(req.user.id).select('department').lean();
+            if (!isSameDepartment(hod?.department, faculty.department)) {
+                return res.status(403).json({ success: false, message: 'Access denied. This faculty member is not from your department.' });
+            }
+        }
+
         const listKey = type === 'proctees' ? 'proctees' : 'students';
         const emails = faculty[listKey] || [];
         const students = await User.find({ email: { $in: emails.map(e => e.toLowerCase()) } }).select(SAFE_USER_PROJECTION);
 
         res.json({ success: true, students });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -250,9 +281,9 @@ exports.getUsersByDepartment = async (req, res) => {
     try {
         const hod = await User.findById(req.user.id);
         if (!hod) return res.status(404).json({ success: false, message: 'HOD not found.' });
-        const hodDepartment = hod?.department?.toLowerCase();
+        const hodDepartment = (hod?.department || '').trim().toLowerCase();
         if (!hodDepartment) {
-            return res.json({ success: true, students: [], faculty: [], department: null });
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
         }
 
         const [students, faculty] = await Promise.all([
@@ -275,46 +306,56 @@ exports.getUsersByDepartment = async (req, res) => {
             },
         });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
 exports.getAllStudents = async (req, res) => {
     try {
-        const { year, department } = req.query;
+        const { year } = req.query;
         const hod = await User.findById(req.user.id).select('department').lean();
         const hodDepartment = (hod?.department || '').trim();
+        if (!hodDepartment) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
+        }
 
-        const query = { role: 'student' };
+        const query = {
+            role: 'student',
+            // An HOD only ever sees their own department, whatever the query asks for.
+            department: new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i'),
+        };
         if (year) query.year = year;
-        if (department) query.department = department;
-        // An HOD only ever sees their own department, whatever the query asks for.
-        if (hodDepartment) query.department = new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i');
 
         const students = await User.find(query)
             .select('-password -refreshToken -passwordResetToken -passwordResetExpires -__v')
             .sort({ year: 1, name: 1 });
         res.json({ success: true, students, count: students.length });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
 exports.getAllFaculty = async (req, res) => {
     try {
-        const { department } = req.query;
         const hod = await User.findById(req.user.id).select('department').lean();
         const hodDepartment = (hod?.department || '').trim();
+        if (!hodDepartment) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
+        }
 
-        const query = { role: 'faculty' };
-        if (department) query.department = department;
-        if (hodDepartment) query.department = new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i');
+        const query = {
+            role: 'faculty',
+            department: new RegExp(`^${escapeRegex(hodDepartment)}$`, 'i'),
+        };
 
         const faculty = await User.find(query)
             .select('-password -refreshToken -passwordResetToken -passwordResetExpires -__v')
             .sort({ name: 1 });
         res.json({ success: true, faculty, count: faculty.length });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };

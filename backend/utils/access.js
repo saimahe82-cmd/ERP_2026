@@ -1,5 +1,13 @@
 const User = require('../models/User');
 
+// Empty departments never match. Without this an account with no department
+// would compare equal to another unassigned account and see their records.
+function isSameDepartment(first, second) {
+    const a = String(first || '').trim().toLowerCase();
+    const b = String(second || '').trim().toLowerCase();
+    return Boolean(a && b && a === b);
+}
+
 /**
  * Single source of truth for "may this requester see this student's records?".
  * Used by the student-extra endpoints and by private file downloads so both
@@ -37,9 +45,7 @@ async function canAccessStudent(user, targetEmail) {
     if (requesterRole === 'hod') {
         const targetUser = await User.findOne({ email: targetEmailLower, role: { $in: ['student', 'faculty'] } });
         if (!targetUser) return { allowed: false, isOwner: false };
-        const targetDept = (targetUser.department || '').toLowerCase();
-        const hodDept = (requester.department || '').toLowerCase();
-        if (targetDept && hodDept && targetDept === hodDept) {
+        if (isSameDepartment(targetUser.department, requester.department)) {
             return { allowed: true, isOwner: false };
         }
         return { allowed: false, isOwner: false };
@@ -49,4 +55,4 @@ async function canAccessStudent(user, targetEmail) {
     return { allowed: false, isOwner: false };
 }
 
-module.exports = { canAccessStudent };
+module.exports = { canAccessStudent, isSameDepartment };

@@ -19,7 +19,8 @@ exports.getNotifications = async (req, res) => {
             .limit(limit);
         res.json({ success: true, notifications, total, page, totalPages: Math.ceil(total / limit) });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -50,7 +51,8 @@ exports.addNotification = async (req, res) => {
         });
         res.status(201).json({ success: true, notification: notif });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -65,6 +67,7 @@ exports.markRead = async (req, res) => {
         await notification.save();
         res.json({ success: true, notification });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };

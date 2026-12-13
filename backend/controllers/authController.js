@@ -37,6 +37,10 @@ function validatePassword(password) {
     return PASSWORD_REGEX.test(password);
 }
 
+function clientIp(req) {
+    return String(req.ip || req.socket?.remoteAddress || 'unknown');
+}
+
 async function handleLogin(req, res, allowedRoles, errorMessage) {
     try {
         const { email, password } = req.body;
@@ -55,21 +59,39 @@ async function handleLogin(req, res, allowedRoles, errorMessage) {
             return res.status(400).json({ success: false, message: errorMessage });
         }
 
-        if (user.lockUntil && user.lockUntil > new Date()) {
-            return res.status(423).json({ success: false, message: 'Account is temporarily locked. Please try again later.' });
+        // Lockout is scoped to the account AND the requesting IP. Otherwise an
+        // attacker could deny access to any account with five bad passwords.
+        const ip = clientIp(req);
+        const failure = (user.loginFailures || []).find((entry) => entry.ip === ip);
+        if (failure?.lockUntil && failure.lockUntil > new Date()) {
+            return res.status(423).json({ success: false, message: 'Too many failed attempts from this device. Please try again later.' });
         }
 
         const isMatch = await bcrypt.compare(password, user.password);
         if (!isMatch) {
-            user.failedLoginAttempts = (user.failedLoginAttempts || 0) + 1;
-            if (user.failedLoginAttempts >= 5) {
-                user.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
-                user.failedLoginAttempts = 0;
+            const failures = user.loginFailures || [];
+            let entry = failures.find((item) => item.ip === ip);
+            if (!entry) {
+                entry = { ip, attempts: 0, lockUntil: null };
+                failures.push(entry);
             }
+            entry.attempts = (entry.attempts || 0) + 1;
+            entry.lastAttemptAt = new Date();
+            if (entry.attempts >= 5) {
+                entry.lockUntil = new Date(Date.now() + 15 * 60 * 1000);
+                entry.attempts = 0;
+            }
+            const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+            user.loginFailures = failures
+                .filter((item) => (item.lockUntil && item.lockUntil > new Date()) ||
+                    (item.lastAttemptAt && item.lastAttemptAt > dayAgo))
+                .slice(-20);
             await user.save();
             return res.status(401).json({ success: false, message: 'Invalid email or password.' });
         }
 
+        // A successful login clears this device's failures only.
+        user.loginFailures = (user.loginFailures || []).filter((entry) => entry.ip !== ip);
         user.failedLoginAttempts = 0;
         user.lockUntil = null;
         await user.save();
@@ -86,7 +108,8 @@ async function handleLogin(req, res, allowedRoles, errorMessage) {
         delete userObj.passwordResetExpires;
         res.json({ success: true, user: userObj, token, refreshToken });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 }
 
@@ -100,7 +123,8 @@ exports.getMe = async (req, res) => {
         if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
         res.json({ success: true, user });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -134,7 +158,8 @@ exports.logout = async (req, res) => {
         }
         res.json({ success: true, message: 'Logged out successfully.' });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -176,7 +201,8 @@ exports.forgotPassword = async (req, res) => {
 
         res.json({ success: true, message: GENERIC_RESET_MESSAGE });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -210,6 +236,7 @@ exports.resetPassword = async (req, res) => {
 
         res.json({ success: true, message: 'Password reset successfully.' });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };

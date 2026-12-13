@@ -48,7 +48,8 @@ exports.getExtra = async (req, res) => {
         const safeData = stripSensitiveFields(extra, access.isOwner);
         res.json({ success: true, data: safeData });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -92,6 +93,7 @@ exports.updateExtra = async (req, res) => {
         );
         res.json({ success: true, data: extra });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };

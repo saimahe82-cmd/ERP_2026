@@ -16,9 +16,16 @@ function errorHandler(err, req, res, next) {
     else if (err.name === 'CastError') statusCode = 400;
     else if (err.code === 11000) statusCode = 409;
 
+    // Internal failures always return a fixed message: err.message can contain
+    // file paths, schema names or query details. Validation feedback (4xx) is
+    // safe to pass through so forms can explain what is wrong.
+    const message = statusCode >= 500
+        ? 'Internal server error.'
+        : (err.code === 11000 ? 'A record with these details already exists.' : err.message);
+
     const response = {
         success: false,
-        message: err.message || 'Internal Server Error',
+        message: message || 'Request failed.',
         requestId,
     };
 

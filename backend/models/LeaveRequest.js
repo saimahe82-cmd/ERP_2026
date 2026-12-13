@@ -1,5 +1,10 @@
 const mongoose = require('mongoose');
 
+// Approval flags may take exactly these values. Keeping them in one place stops
+// a typo such as "aproved" from silently stalling a request forever.
+const APPROVAL_STATUSES = ['pending', 'approved', 'rejected'];
+const CHECKER_STATUSES = [...APPROVAL_STATUSES, 'not_required'];
+
 const leaveRequestSchema = new mongoose.Schema({
     studentName: { type: String, required: true },
     studentEmail: { type: String, required: true, lowercase: true },
@@ -7,17 +12,18 @@ const leaveRequestSchema = new mongoose.Schema({
     registerNo: { type: String, default: '' },
     type: { type: String, default: 'Leave Request' },
     leaveType: { type: String, default: 'personal' },
-    fromDate: { type: String },
-    toDate: { type: String },
+    // Stored as real dates so range queries, sorting and overdue checks work.
+    fromDate: { type: Date },
+    toDate: { type: Date },
     reason: { type: String, default: '' },
-    status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+    status: { type: String, enum: APPROVAL_STATUSES, default: 'pending' },
     proctorEmail: { type: String, default: null },
     classFacultyEmail: { type: String, default: null },
-    proctorStatus: { type: String, default: 'pending' },
-    classFacultyStatus: { type: String, default: 'pending' },
-    hodStatus: { type: String, default: 'pending' },
-    facultyStatus: { type: String, default: 'pending' },
-    checkerStatus: { type: String, default: 'not_required' },
+    proctorStatus: { type: String, enum: APPROVAL_STATUSES, default: 'pending' },
+    classFacultyStatus: { type: String, enum: APPROVAL_STATUSES, default: 'pending' },
+    hodStatus: { type: String, enum: APPROVAL_STATUSES, default: 'pending' },
+    facultyStatus: { type: String, enum: APPROVAL_STATUSES, default: 'pending' },
+    checkerStatus: { type: String, enum: CHECKER_STATUSES, default: 'not_required' },
     odType: { type: String, default: null },
     odTypeLabel: { type: String, default: null },
     paperTitle: { type: String, default: null },
@@ -76,4 +82,18 @@ leaveRequestSchema.index({ proctorEmail: 1 });
 leaveRequestSchema.index({ classFacultyEmail: 1 });
 leaveRequestSchema.index({ appliedAt: -1 });
 
+// The API has always returned plain YYYY-MM-DD strings to the React app. Keep
+// that contract while storing Dates, so existing forms keep working untouched.
+leaveRequestSchema.set('toJSON', {
+    transform: (doc, ret) => {
+        for (const key of ['fromDate', 'toDate']) {
+            if (ret[key] instanceof Date) {
+                ret[key] = ret[key].toISOString().slice(0, 10);
+            }
+        }
+        return ret;
+    },
+});
+
 module.exports = mongoose.model('LeaveRequest', leaveRequestSchema);
+

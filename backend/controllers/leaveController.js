@@ -1,25 +1,12 @@
 const LeaveRequest = require('../models/LeaveRequest');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
+const AuditLog = require('../models/AuditLog');
 const { canAccessStudent } = require('../utils/access');
+const { computeStatus } = require('../utils/leaveStatus');
 const fs = require('fs');
 const path = require('path');
 
-function computeStatus(r) {
-    // An event OD is only finally approved once the verification officer has
-    // checked it, even when the HOD has already acted.
-    const isEventOd = (r.odType || r.odTypeLabel || '').toLowerCase().includes('event');
-    const isRejected = r.proctorStatus === 'rejected' ||
-        r.classFacultyStatus === 'rejected' ||
-        r.hodStatus === 'rejected' ||
-        r.facultyStatus === 'rejected' ||
-        (isEventOd && r.checkerStatus === 'rejected');
-    const checkerSatisfied = r.checkerStatus === 'approved' || r.checkerStatus === 'not_required';
-    const isApproved = r.hodStatus === 'approved' && (!isEventOd || checkerSatisfied);
-    if (isRejected) return 'rejected';
-    if (isApproved) return 'approved';
-    return 'pending';
-}
 
 function getPagination(req) {
     const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -36,8 +23,21 @@ function departmentFilter(department) {
     return new RegExp(`^${escaped}$`, 'i');
 }
 
-function auditLog(action, requestId, userEmail, details) {
+// Persist the audit trail instead of only writing it to stdout, where it was
+// lost on every restart. A failed audit write must not fail the user action.
+function auditLog(action, requestId, userEmail, details, actorRole = '') {
+    const entry = {
+        action,
+        entity: 'LeaveRequest',
+        entityId: String(requestId),
+        actorEmail: String(userEmail || ''),
+        actorRole,
+        details: details || '',
+    };
     console.log(`[AUDIT] ${new Date().toISOString()} | Action: ${action} | Request: ${requestId} | User: ${userEmail} | Details: ${details || 'none'}`);
+    AuditLog.create(entry).catch((err) => {
+        console.error('[AUDIT] Unable to persist audit entry:', err.message);
+    });
 }
 
 exports.addRequest = async (req, res) => {
@@ -166,7 +166,8 @@ exports.addRequest = async (req, res) => {
         auditLog('CREATE', newReq.id, user.email, `Created ${newReq.type} request`);
         res.status(201).json({ success: true, request: newReq });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -197,7 +198,8 @@ exports.getRequestsByStudent = async (req, res) => {
 
         res.json({ success: true, requests, total, page, totalPages: Math.ceil(total / limit) });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -222,7 +224,8 @@ exports.getMyStats = async (req, res) => {
             }
         });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -242,7 +245,8 @@ exports.getPendingFacultyRequests = async (req, res) => {
         const requests = await LeaveRequest.find(query).sort({ appliedAt: -1 }).skip(skip).limit(limit);
         res.json({ success: true, requests, total, page, totalPages: Math.ceil(total / limit) });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -250,7 +254,10 @@ exports.getPendingHodRequests = async (req, res) => {
     try {
         const { page, limit, skip } = getPagination(req);
         const hod = await User.findById(req.user.id);
-        const hodDepartment = hod?.department?.toLowerCase();
+        const hodDepartment = (hod?.department || '').trim().toLowerCase();
+        if (!hodDepartment) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
+        }
         const query = {
             hodStatus: 'pending',
             $or: [
@@ -259,10 +266,8 @@ exports.getPendingHodRequests = async (req, res) => {
             ],
             deletedAt: null,
         };
-        if (hodDepartment) {
-            const departmentUsers = await User.find({ department: departmentFilter(hodDepartment) }).distinct('email');
-            query.studentEmail = { $in: departmentUsers };
-        }
+        const departmentUsers = await User.find({ department: departmentFilter(hodDepartment) }).distinct('email');
+        query.studentEmail = { $in: departmentUsers };
         const requests = await LeaveRequest.find(query).sort({ appliedAt: -1 });
         const filtered = requests.filter(r => {
             if (r.leaveType === 'od' && (r.odType || r.odTypeLabel || '').toLowerCase().includes('event')) {
@@ -274,7 +279,8 @@ exports.getPendingHodRequests = async (req, res) => {
         const paginated = filtered.slice(skip, skip + limit);
         res.json({ success: true, requests: paginated, total, page, totalPages: Math.ceil(total / limit) });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -283,7 +289,11 @@ exports.getAllRequests = async (req, res) => {
         const { page, limit, skip } = getPagination(req);
         const { requesterRole, status, type } = req.query;
         const hod = await User.findById(req.user.id);
-        const hodDepartment = hod?.department?.toLowerCase();
+        const hodDepartment = (hod?.department || '').trim().toLowerCase();
+        const isChecker = req.user.role === 'od_checker';
+        if (!isChecker && !hodDepartment) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
+        }
         const query = { deletedAt: null };
 
         // If requesterRole filter is provided, use it; otherwise default to department-based filtering
@@ -300,22 +310,22 @@ exports.getAllRequests = async (req, res) => {
 
         // An OD checker only needs event ODs, from every department. HOD and
         // faculty stay scoped to their own department.
-        const isChecker = req.user.role === 'od_checker';
         if (isChecker) query.leaveType = 'od';
 
-        // Department-based filtering for HOD - find all users in the same department
-        if (hodDepartment && !isChecker) {
+        // Department-based filtering for HOD and faculty. Users without a
+        // department are not silently included: that would expose the requests
+        // of every unassigned account to every HOD.
+        if (!isChecker) {
             const departmentUsers = await User.find({ department: departmentFilter(hodDepartment) }).distinct('email');
-            // Also include users without department or with empty department for backward compatibility
-            const noDepartmentUsers = await User.find({ $or: [{ department: '' }, { department: null }] }).distinct('email');
-            query.studentEmail = { $in: [...departmentUsers, ...noDepartmentUsers] };
+            query.studentEmail = { $in: departmentUsers };
         }
 
         const total = await LeaveRequest.countDocuments(query);
         const requests = await LeaveRequest.find(query).sort({ appliedAt: -1 }).skip(skip).limit(limit);
         res.json({ success: true, requests, total, page, totalPages: Math.ceil(total / limit) });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -356,7 +366,8 @@ exports.facultyApproveLocal = async (req, res) => {
         auditLog('APPROVE_LOCAL', id, user.email, 'Fully approved by faculty');
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -414,7 +425,8 @@ exports.facultyForwardToHod = async (req, res) => {
         auditLog('FORWARD_TO_HOD', id, user.email, message);
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -467,7 +479,8 @@ exports.facultyReject = async (req, res) => {
         auditLog('REJECT', id, user.email, reason?.trim() || 'Rejected by faculty');
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -483,15 +496,17 @@ exports.hodAction = async (req, res) => {
         const existing = await LeaveRequest.findById(id);
         if (!existing) return res.status(404).json({ success: false, message: 'Request not found.' });
 
-        // An HOD acts only on requests from their own department.
+        // An HOD acts only on requests from their own department. An HOD with no
+        // department is rejected rather than being allowed to act on everything.
         const hod = await User.findById(req.user.id).select('department').lean();
         const hodDepartment = (hod?.department || '').trim().toLowerCase();
-        if (hodDepartment) {
-            const owner = await User.findOne({ email: existing.studentEmail }).select('department').lean();
-            const ownerDepartment = (owner?.department || '').trim().toLowerCase();
-            if (ownerDepartment !== hodDepartment) {
-                return res.status(403).json({ success: false, message: 'Access denied. This request is not from your department.' });
-            }
+        if (!hodDepartment) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
+        }
+        const owner = await User.findOne({ email: existing.studentEmail }).select('department').lean();
+        const ownerDepartment = (owner?.department || '').trim().toLowerCase();
+        if (!ownerDepartment || ownerDepartment !== hodDepartment) {
+            return res.status(403).json({ success: false, message: 'Access denied. This request is not from your department.' });
         }
 
         const update = { hodStatus: action };
@@ -514,7 +529,8 @@ exports.hodAction = async (req, res) => {
         auditLog('HOD_ACTION', id, req.user.email, `HOD ${action} request`);
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -555,7 +571,8 @@ exports.uploadOdProof = async (req, res) => {
         auditLog('UPLOAD_OD_PROOF', id, user.email, 'Uploaded OD proof');
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -586,7 +603,8 @@ exports.uploadMedicalCertificate = async (req, res) => {
         auditLog('UPLOAD_MEDICAL_CERT', id, user.email, 'Uploaded medical certificate');
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -618,7 +636,8 @@ exports.uploadOrderCopy = async (req, res) => {
         auditLog('UPLOAD_ORDER_COPY', id, user.email, 'Uploaded OD order copy');
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -649,24 +668,29 @@ exports.uploadRndDocument = async (req, res) => {
         auditLog('UPLOAD_RND_DOCUMENT', id, user.email, 'Uploaded R&D proof document');
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
 exports.getFacultyList = async (req, res) => {
     try {
         const hod = await User.findById(req.user.id);
-        const hodDepartment = hod?.department?.toLowerCase();
-        const query = { role: { $in: ['faculty', 'od_checker'] } };
-        if (hodDepartment) {
-            query.department = departmentFilter(hodDepartment);
+        const hodDepartment = (hod?.department || '').trim().toLowerCase();
+        if (!hodDepartment) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
         }
+        const query = {
+            role: { $in: ['faculty', 'od_checker'] },
+            department: departmentFilter(hodDepartment),
+        };
         const faculty = await User.find(query)
             .select('name email department subject')
             .sort({ name: 1 });
         res.json({ success: true, faculty });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -674,6 +698,14 @@ exports.getOverdueOdProofs = async (req, res) => {
     try {
         const { page, limit, skip } = getPagination(req);
         const now = new Date();
+        // Same department scope as the request list: otherwise every faculty
+        // member sees every department's missing OD proofs.
+        const requester = await User.findById(req.user.id).select('department').lean();
+        const department = (requester?.department || '').trim().toLowerCase();
+        if (!department) {
+            return res.status(403).json({ success: false, message: 'Your account has no department assigned. Contact an administrator.' });
+        }
+        const departmentUsers = await User.find({ department: departmentFilter(department) }).distinct('email');
         const query = {
             $or: [
                 { type: 'On-Duty' },
@@ -682,6 +714,7 @@ exports.getOverdueOdProofs = async (req, res) => {
             status: 'approved',
             odProof: null,
             deletedAt: null,
+            studentEmail: { $in: departmentUsers },
         };
         const requests = await LeaveRequest.find(query);
         const overdue = requests.filter(leaveReq => {
@@ -693,7 +726,8 @@ exports.getOverdueOdProofs = async (req, res) => {
         const paginated = overdue.slice(skip, skip + limit);
         res.json({ success: true, requests: paginated, total, page, totalPages: Math.ceil(total / limit) });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -730,7 +764,8 @@ exports.checkerAction = async (req, res) => {
         auditLog('CHECKER_ACTION', id, req.user.email, `Checker ${checkerStatus} request`);
         res.json({ success: true, request: updated });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
 
@@ -774,6 +809,7 @@ exports.deleteRequest = async (req, res) => {
         auditLog('DELETE', id, user.email, 'Soft deleted request');
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ success: false, message: err.message });
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
