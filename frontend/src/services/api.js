@@ -295,10 +295,10 @@ const db = {
         return data.request;
     },
 
-    hodAction: async (id, action) => {
+    hodAction: async (id, action, remarks) => {
         const data = await apiRequest(`/leaves/${id}/hod-action`, {
             method: 'POST',
-            body: JSON.stringify({ action }),
+            body: JSON.stringify({ action, remarks: remarks || '' }),
         });
         return data.request;
     },
@@ -308,7 +308,13 @@ const db = {
         if (proofData.file) {
             formData.append('file', proofData.file);
         }
-        if (proofData.location) formData.append('location', proofData.location);
+        // FormData would stringify a plain object to "[object Object]"; send JSON
+        // so the stored lat/lng can be parsed back into a map link.
+        if (proofData.location) {
+            formData.append('location', typeof proofData.location === 'string'
+                ? proofData.location
+                : JSON.stringify(proofData.location));
+        }
         if (proofData.certificate) formData.append('certificate', proofData.certificate);
         if (proofData.prize) formData.append('prize', proofData.prize);
 
@@ -328,6 +334,28 @@ const db = {
         }
 
         const data = await apiRequest(`/leaves/${id}/upload-medical-certificate`, {
+            method: 'POST',
+            body: formData,
+        });
+        return data.request;
+    },
+
+    uploadOrderCopy: async (id, file) => {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const data = await apiRequest(`/leaves/${id}/order-copy`, {
+            method: 'POST',
+            body: formData,
+        });
+        return data.request;
+    },
+
+    uploadRndDocument: async (id, file) => {
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const data = await apiRequest(`/leaves/${id}/rnd-document`, {
             method: 'POST',
             body: formData,
         });

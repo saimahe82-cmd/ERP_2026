@@ -1,12 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
-import { useAuth } from '../context/AuthContext';
 import rndService from '../services/rndService';
 import './RndSubmission.css'; // Import scoped styles
 
 const RndSubmission = () => {
-    const { user } = useAuth(); // Removed logout as it's not in the new header design
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
@@ -56,17 +54,31 @@ const RndSubmission = () => {
     };
 
     const handleFileChange = (e) => {
-        if (e.target.files[0]) {
-            setFormData({
-                ...formData,
-                document: e.target.files[0], // In real app, this would be a file object
-                documentName: e.target.files[0].name
-            });
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        if (!isPdf) {
+            setError('Only PDF files can be attached. Please choose a .pdf file.');
+            e.target.value = '';
+            return;
         }
+        if (file.size > 10 * 1024 * 1024) {
+            setError('The PDF is too large. Maximum size is 10MB.');
+            e.target.value = '';
+            return;
+        }
+
+        setError('');
+        setFormData(prev => ({
+            ...prev,
+            document: file,
+            documentName: file.name
+        }));
     };
 
     const removeFile = () => {
-        setFormData({ ...formData, document: null, documentName: '' });
+        setFormData(prev => ({ ...prev, document: null, documentName: '' }));
     };
 
     const handleSubmit = async (e) => {
@@ -82,7 +94,11 @@ const RndSubmission = () => {
         try {
             const result = await rndService.submitRnd(formData);
             if (result.success) {
-                navigate('/faculty-dashboard');
+                if (result.attachmentError) {
+                    navigate(`/faculty-dashboard?message=${encodeURIComponent(`R&D entry saved, but the PDF upload failed: ${result.attachmentError}`)}`);
+                } else {
+                    navigate('/faculty-dashboard?message=' + encodeURIComponent('R&D entry submitted successfully'));
+                }
             } else {
                 setError(result.message || 'Failed to submit. Please try again.');
             }

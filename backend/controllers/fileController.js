@@ -4,11 +4,11 @@ const LeaveRequest = require('../models/LeaveRequest');
 const { UPLOADS_DIR } = require('../middleware/upload');
 const { canAccessStudent } = require('../utils/access');
 
-const ALLOWED_CATEGORIES = new Set(['od-proofs', 'medical-certificates', 'od-certificates', 'photos']);
+const ALLOWED_CATEGORIES = new Set(['od-proofs', 'medical-certificates', 'od-certificates', 'order-copies', 'rnd-documents', 'photos']);
 const SAFE_FILENAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$/;
 
 // Every field on a leave request that can hold a stored /uploads path.
-const FILE_FIELDS = ['file', 'document', 'medicalCertificate', 'odProof', 'odCertificate', 'odPrize'];
+const FILE_FIELDS = ['file', 'document', 'orderCopy', 'medicalCertificate', 'odProof', 'odCertificate', 'odPrize'];
 
 const NOT_FOUND = { success: false, message: 'File not found.' };
 

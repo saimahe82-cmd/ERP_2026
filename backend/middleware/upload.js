@@ -4,7 +4,7 @@ const fs = require('fs');
 
 const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
 
-['od-proofs', 'medical-certificates', 'od-certificates', 'photos'].forEach(sub => {
+['od-proofs', 'medical-certificates', 'od-certificates', 'order-copies', 'rnd-documents', 'photos'].forEach(sub => {
     const dir = path.join(UPLOADS_DIR, sub);
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
 });
@@ -75,4 +75,28 @@ const uploadPhoto = multer({
     limits: { fileSize: 5 * 1024 * 1024, files: 1 },
 }).single('file');
 
-module.exports = { uploadOdProof, uploadMedicalCertificate, uploadOdCertificate, uploadPhoto, handleUploadError, UPLOADS_DIR };
+// Faculty OD approval order copy (PDF or image scan).
+const uploadOrderCopy = multer({
+    storage: createStorage('order-copies'),
+    fileFilter,
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+}).single('file');
+
+// R&D proof document. The client offers PDFs only, but the shared filter also
+// accepts scans so an image copy is not rejected on the server.
+const uploadRndDocument = multer({
+    storage: createStorage('rnd-documents'),
+    fileFilter,
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+}).single('file');
+
+module.exports = {
+    uploadOdProof,
+    uploadMedicalCertificate,
+    uploadOdCertificate,
+    uploadOrderCopy,
+    uploadRndDocument,
+    uploadPhoto,
+    handleUploadError,
+    UPLOADS_DIR,
+};

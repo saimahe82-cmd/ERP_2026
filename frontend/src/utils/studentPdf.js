@@ -149,7 +149,9 @@ export function buildStudentProfilePdf({ user = {}, extra = {}, requests = [], g
                 const imgW = 70;
                 const imgH = (props.height * imgW) / props.width;
                 ensure(imgH + 4);
-                doc.addImage(sem.marksheet, 'JPEG', MARGIN + 66, y, imgW, imgH);
+                // Honour the actual data-URL type; forcing JPEG corrupts PNG/WebP.
+                const format = /^data:image\/png/i.test(sem.marksheet) ? 'PNG' : 'JPEG';
+                doc.addImage(sem.marksheet, format, MARGIN + 66, y, imgW, imgH);
                 y += imgH + 4;
             } catch {
                 // An unreadable image must not break the rest of the PDF.

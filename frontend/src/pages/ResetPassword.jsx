@@ -128,6 +128,8 @@ const ResetPassword = () => {
                                     <input
                                         type={showPassword ? 'text' : 'password'}
                                         required
+                                        name="newPassword"
+                                        autoComplete="new-password"
                                         placeholder="••••••••"
                                         value={newPassword}
                                         onChange={(e) => setNewPassword(e.target.value)}
@@ -144,6 +146,8 @@ const ResetPassword = () => {
                                 <input
                                     type={showPassword ? 'text' : 'password'}
                                     required
+                                    name="confirmPassword"
+                                    autoComplete="new-password"
                                     placeholder="••••••••"
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -165,6 +169,8 @@ const ResetPassword = () => {
                                 <input
                                     type="email"
                                     required
+                                    name="email"
+                                    autoComplete="email"
                                     placeholder="faculty@college.edu"
                                     value={email}
                                     onChange={(e) => setEmail(e.target.value)}

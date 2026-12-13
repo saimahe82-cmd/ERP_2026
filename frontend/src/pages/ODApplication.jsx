@@ -3,7 +3,6 @@ import { useNavigate, Link } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
 import { useAuth } from '../context/AuthContext';
 import odService from '../services/odService';
-import db from '../services/api';
 
 const ODApplication = () => {
     const { user } = useAuth();
@@ -79,8 +78,6 @@ const ODApplication = () => {
 
             const sanitize = (str) => str.replace(/<[^>]*>/g, '').trim();
             const sanitizedDescription = sanitize(extendedDescription.trim());
-            const sanitizedEventName = sanitize(formData.eventName || '');
-            const sanitizedVenue = sanitize(formData.venue || '');
 
             const submissionData = {
                 odType: fullTypeLabel,
@@ -90,37 +87,6 @@ const ODApplication = () => {
             };
 
             const result = await odService.applyOD(submissionData, user);
-
-            // Sync to team members
-            if (result.success && formData.odType === 'event' && formData.participationType === 'Team') {
-                let missingStudents = [];
-                const allUsers = await db.getUsers();
-                const syncResults = await Promise.allSettled(
-                    formData.teamMembers
-                        .filter(member => member.regNo && (!user.registerNo || member.regNo.trim().toLowerCase() !== user.registerNo.trim().toLowerCase()))
-                        .map(async (member) => {
-                            const validStudent = allUsers.find(u =>
-                                u.registerNo?.trim()?.toLowerCase() === member.regNo.trim().toLowerCase() &&
-                                u.role === 'student'
-                            );
-                            if (!validStudent) {
-                                return { regNo: member.regNo, synced: false };
-                            }
-                            const syncedSubmissionData = {
-                                ...submissionData,
-                                description: `[Team Sync - Initiated by ${user?.name || 'Unknown'} (${user?.registerNo || 'N/A'})]\n${sanitizedDescription}`
-                            };
-                            await odService.applyOD(syncedSubmissionData, validStudent);
-                            return { regNo: member.regNo, synced: true };
-                        })
-                );
-                const failed = syncResults
-                    .filter(r => r.status === 'rejected' || (r.status === 'fulfilled' && !r.value.synced))
-                    .map(r => r.status === 'rejected' ? 'Unknown' : r.value.regNo);
-                if (failed.length > 0) {
-                    setError(`OD submitted, but could not sync to: ${failed.join(', ')}. Please inform them to apply manually.`);
-                }
-            }
 
             if (result.success) {
                 navigate('/student-dashboard');
@@ -466,7 +432,7 @@ const ODApplication = () => {
 
                 <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', marginTop: '2.5rem', justifyContent: 'center' }}>
                     <button type="submit" style={{
-                        flex: '1', maxWidth: '200px', height: '48px', padding: '0', margin: '0', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                        flex: '1', maxWidth: '200px', height: '48px', padding: '0', margin: '0', background: 'var(--erp-accent)',
                         color: '#fff', border: 'none', borderRadius: '0.625rem', fontWeight: 700, cursor: isSubmitting ? 'not-allowed' : 'pointer',
                         boxShadow: '0 4px 12px rgba(99,102,241,0.25)', transition: 'transform 0.2s', fontSize: '0.95rem',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box',

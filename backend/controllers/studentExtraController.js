@@ -73,7 +73,7 @@ exports.updateExtra = async (req, res) => {
 
         const updates = {};
         const allowedFields = access.isOwner
-            ? Object.keys(StudentExtra.schema.paths).filter(k => k !== '_id' && k !== 'email' && k !== '__v')
+            ? Object.keys(StudentExtra.schema.paths).filter(k => !['_id', 'email', '__v', 'createdAt', 'updatedAt'].includes(k))
             : ALLOWED_UPDATE_FIELDS;
 
         for (const key of allowedFields) {

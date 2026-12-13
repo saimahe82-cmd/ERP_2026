@@ -31,11 +31,13 @@ async function canAccessStudent(user, targetEmail) {
         return { allowed: false, isOwner: false };
     }
 
-    // HOD: can access students in their department
+    // HOD: can access students and faculty in their department. Faculty-owned
+    // records (faculty leave/OD and R&D submissions) are part of the same
+    // department scope, so the attachment behind them must open too.
     if (requesterRole === 'hod') {
-        const targetStudent = await User.findOne({ email: targetEmailLower, role: 'student' });
-        if (!targetStudent) return { allowed: false, isOwner: false };
-        const targetDept = (targetStudent.department || '').toLowerCase();
+        const targetUser = await User.findOne({ email: targetEmailLower, role: { $in: ['student', 'faculty'] } });
+        if (!targetUser) return { allowed: false, isOwner: false };
+        const targetDept = (targetUser.department || '').toLowerCase();
         const hodDept = (requester.department || '').toLowerCase();
         if (targetDept && hodDept && targetDept === hodDept) {
             return { allowed: true, isOwner: false };

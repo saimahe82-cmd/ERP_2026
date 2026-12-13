@@ -150,17 +150,30 @@ async function start() {
     });
 
     const mongoURI = process.env.MONGODB_URI;
-    if (!mongoURI) {
+    const useLocalMongo = /^(1|true|yes)$/i.test(String(process.env.USE_LOCAL_MONGO || '').trim());
+
+    if (!mongoURI && !useLocalMongo) {
         console.error('ERROR: MONGODB_URI not set in .env file. Refusing to start without a database.');
         process.exit(1);
     }
 
-    try {
-        await mongoose.connect(mongoURI, { serverSelectionTimeoutMS: 10000 });
-        console.log('Connected to MongoDB Atlas');
-    } catch (err) {
-        console.warn('MongoDB connection failed:', err.message);
-        console.warn('Falling back to a persistent local MongoDB (data survives restarts).');
+    // USE_LOCAL_MONGO treats the persistent local database as the configured
+    // store, so a demo machine without a MongoDB service starts cleanly instead
+    // of logging a failed connection on every boot. Without the flag the server
+    // tries MONGODB_URI first and falls back to the same local store.
+    let connected = false;
+    if (!useLocalMongo) {
+        try {
+            await mongoose.connect(mongoURI, { serverSelectionTimeoutMS: 10000 });
+            console.log('Connected to MongoDB');
+            connected = true;
+        } catch (err) {
+            console.warn('MongoDB connection failed:', err.message);
+            console.warn('Falling back to a persistent local MongoDB (data survives restarts).');
+        }
+    }
+
+    if (!connected) {
         try {
             const dataDir = path.join(__dirname, 'data', 'mongo-data');
             fs.mkdirSync(dataDir, { recursive: true });

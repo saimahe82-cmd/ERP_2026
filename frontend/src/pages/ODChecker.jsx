@@ -23,25 +23,26 @@ const ODChecker = () => {
     }, [user, navigate]);
 
     const fetchRequests = async () => {
-        const allReqs = (await db.getRequests()).filter(r =>
-            r.leaveType === 'od' &&
-            (r.odType || r.odTypeLabel || '').toLowerCase().includes('event')
-        ).sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
-        setRequests(allReqs);
+        try {
+            const allReqs = (await db.getRequests()).filter(r =>
+                r.leaveType === 'od' &&
+                (r.odType || r.odTypeLabel || '').toLowerCase().includes('event')
+            ).sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
+            setRequests(allReqs);
+        } catch (err) {
+            console.error('Failed to load event OD requests:', err);
+        }
     };
 
     useAutoRefresh(fetchRequests, 120000);
 
     const handleAction = async (id, action) => {
-        const r = await db.updateRequest(id, { checkerStatus: action });
-        if (r) {
-            const studentUser = await db.getUserByEmail(r.studentEmail);
-            await db.addNotification({
-                userId: studentUser?.id,
-                message: `Your Event OD has been ${action} by the Verification Officer.`,
-                type: action === 'approved' ? 'success' : 'error'
-            });
+        try {
+            // The server records the checker action and notifies the student.
+            await db.updateRequest(id, { checkerStatus: action });
             await fetchRequests();
+        } catch (err) {
+            window.alert(err.message || 'Failed to update this request.');
         }
     };
 

@@ -1,17 +1,27 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
 import logo from '../assets/nec-logo.jpeg';
 import './FacultyDashboard.css';
 import db from '../services/api';
 import useAutoRefresh from '../hooks/useAutoRefresh';
-import videoStorage from '../services/videoStorage';
 import AddStudentModal from '../components/AddStudentModal';
 import ActionModal from '../components/ActionModal';
 import { jsPDF } from 'jspdf';
 import { downloadStudentProfilePdf } from '../utils/studentPdf';
-import StudentAnalysis from './StudentAnalysis';
+
+// OD geotag locations are stored as JSON ({ lat, lng }); older records may hold
+// a plain string, so parse defensively and ignore anything unusable.
+const parseOdLocation = (value) => {
+    if (!value || typeof value !== 'string') return null;
+    try {
+        const parsed = JSON.parse(value);
+        return parsed && Number.isFinite(parsed.lat) && Number.isFinite(parsed.lng) ? parsed : null;
+    } catch {
+        return null;
+    }
+};
 
 /* ─────────────────────────────────────────────────────────────
    HELPERS & DATA
@@ -52,16 +62,10 @@ const getExtra = async (email) => {
         return { ...emptyExtra(), ...(r || {}) };
     } catch { return emptyExtra(); }
 };
-const saveExtra = async (email, data) => {
-    await db.updateStudentExtra(email, data);
-};
 
 /* ─────────────────────────────────────────────────────────────
    TINY HELPERS
 ───────────────────────────────────────────────────────────── */
-const attColor = v => v >= 90 ? '#10b981' : v >= 75 ? '#f59e0b' : '#ef4444';
-const attBg = v => v >= 90 ? '#f0fdf4' : v >= 75 ? '#fffbeb' : '#fef2f2';
-
 const getStatusConfig = (status) => {
     const config = {
         approved: { label: 'Approved', color: '#10b981', bg: '#dcfce7', icon: '✅' },
@@ -92,24 +96,26 @@ const getDuration = (from, to) => {
 ───────────────────────────────────────────────────────────── */
 const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, facultyEmail, userRole }) => {
     const [remarks, setRemarks] = useState('');
-    const [forwardTo, setForwardTo] = useState('');
-    const [forwardRemarks, setForwardRemarks] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 
     const isProctor = request.proctorEmail?.toLowerCase() === facultyEmail.toLowerCase();
     const isClassFaculty = request.classFacultyEmail?.toLowerCase() === facultyEmail.toLowerCase();
-    const canApprove = isProctor || isClassFaculty;
-    const canForward = isProctor || isClassFaculty;
+    // Requests with neither assigned are shown to every faculty member, so any
+    // of them can act on it (mirrors the backend rule).
+    const isUnassigned = !request.proctorEmail && !request.classFacultyEmail;
+    const canApprove = isProctor || isClassFaculty || isUnassigned;
 
     const statusConfig = getStatusConfig(request.facultyStatus || 'pending');
+    const odLocation = parseOdLocation(request.odProofLocation);
 
     const handleApprove = async (e) => {
         e.preventDefault();
         if (!canApprove) return;
         setIsLoading(true);
         try {
-            await leaveService.facultyApproveLocal(request.id);
-            onApprove(request.id, request.studentName);
+            // The parent performs the API call and refreshes the list exactly
+            // once; calling it here as well approved twice.
+            await onApprove(request.id, request.studentName);
             onClose();
         } catch (err) {
             alert(err.message || 'Failed to approve request.');
@@ -120,14 +126,16 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
 
     const handleReject = async (e) => {
         e.preventDefault();
-        if (!canApprove || !remarks) {
+        if (!canApprove) return;
+        if (!remarks.trim()) {
             alert('Please provide a rejection reason.');
             return;
         }
         setIsLoading(true);
         try {
-            await leaveService.facultyReject(request.id, remarks);
-            onReject(request.id, request.studentName);
+            // The parent sends the rejection with this reason; it no longer
+            // opens a second modal after this one.
+            await onReject(request.id, request.studentName, remarks.trim());
             onClose();
         } catch (err) {
             alert(err.message || 'Failed to reject request.');
@@ -136,15 +144,13 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
         }
     };
 
-    const handleForward = async (e) => {
-        e.preventDefault();
-        if (!canForward || !forwardTo) {
-            alert('Please select a faculty to forward to.');
-            return;
-        }
+    const handleForward = async () => {
+        if (!canApprove || !onForward) return;
         setIsLoading(true);
         try {
-            await leaveService.facultyForwardToHod(request.id);
+            // Advances the request one step: proctor → class faculty (if any),
+            // otherwise straight to the HOD. The backend decides the step.
+            await onForward(request.id, request.studentName);
             onClose();
         } catch (err) {
             alert(err.message || 'Failed to forward request.');
@@ -158,7 +164,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
             <div className="request-detail-modal" onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9', background: '#f8fafc', borderRadius: '1rem 1rem 0 0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <i className="fas fa-file-alt" style={{ fontSize: '1.25rem', color: '#4f46e5' }}></i>
+                        <i className="fas fa-file-alt" style={{ fontSize: '1.25rem', color: '#1f4ed8' }}></i>
                         <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem', fontWeight: 700 }}>Request Details</h2>
                     </div>
                     <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#e2e8f0', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '1rem' }}>✕</button>
@@ -229,6 +235,79 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                         </div>
                     </div>
 
+                    {/* R&D submission details */}
+                    {(() => {
+                        const rows = [
+                            ['Journal', request.journalName],
+                            ['ISSN', request.issn],
+                            ['Indexed in', Array.isArray(request.indexedIn) ? request.indexedIn.join(', ') : request.indexedIn],
+                            ['Impact factor', request.impactFactor],
+                            ['Volume / Issue / Year', request.volumeIssueYear],
+                            ['DOI', request.doi],
+                            ['Conference', request.conferenceName],
+                            ['Organized by', request.organizedBy],
+                            ['Venue', request.venue],
+                            ['Conference date', request.conferenceDate],
+                            ['ISBN', request.isbn],
+                            ['Patent title', request.patentTitle],
+                            ['Application no.', request.applicationNo],
+                            ['Filing date', request.filingDate],
+                            ['Patent status', request.patentStatus],
+                            ['Funding agency', request.fundingAgency],
+                            ['Sanctioned amount', request.sanctionedAmount],
+                            ['Duration', request.duration],
+                        ].filter(([, value]) => value !== undefined && value !== null && value !== '');
+
+                        if (!request.activityType && rows.length === 0) return null;
+
+                        return (
+                            <div style={{ marginBottom: '1.5rem' }}>
+                                <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>R&amp;D Details</p>
+                                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
+                                    {request.activityType && (
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.25rem 0', fontSize: '0.875rem' }}>
+                                            <span style={{ color: '#64748b', textTransform: 'capitalize' }}>Activity</span>
+                                            <span style={{ color: '#1e293b', fontWeight: 600, textTransform: 'capitalize', textAlign: 'right' }}>{request.activityType}</span>
+                                        </div>
+                                    )}
+                                    {rows.map(([label, value]) => (
+                                        <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.25rem 0', fontSize: '0.875rem' }}>
+                                            <span style={{ color: '#64748b' }}>{label}</span>
+                                            <span style={{ color: '#1e293b', fontWeight: 600, textAlign: 'right' }}>{value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })()}
+
+                    {/* Attachments (order copy / R&D proof) */}
+                    {(request.orderCopy || request.document) && (
+                        <div style={{ marginBottom: '1.5rem' }}>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Attachments</p>
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+                                {request.orderCopy && (
+                                    <button
+                                        type="button"
+                                        onClick={() => db.openUpload(request.orderCopy).catch(() => alert('Unable to open the order copy.'))}
+                                        style={{ padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', color: '#1e293b', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                                    >
+                                        <i className="fas fa-paperclip" /> {request.orderCopyName || 'View order copy'}
+                                    </button>
+                                )}
+                                {request.document && (
+                                    <button
+                                        type="button"
+                                        onClick={() => db.openUpload(request.document).catch(() => alert('Unable to open the document.'))}
+                                        style={{ padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', color: '#1e293b', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}
+                                    >
+                                        <i className="fas fa-file-pdf" /> {request.documentName || 'View document'}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
                     {/* Proctor / Class Faculty Info */}
                     {(request.proctorEmail || request.classFacultyEmail) && (
                         <div style={{ marginBottom: '1.5rem' }}>
@@ -269,8 +348,8 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                                 )}
                                 <div>
                                     <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem', fontWeight: 600 }}>Uploaded Proof</p>
-                                    {request.odProofLocation && (
-                                        <a href={`https://www.google.com/maps/search/?api=1&query=${request.odProofLocation.lat},${request.odProofLocation.lng}`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem', color: '#2563eb', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 600 }}>
+                                    {odLocation && (
+                                        <a href={`https://www.google.com/maps/search/?api=1&query=${odLocation.lat},${odLocation.lng}`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem', color: '#2563eb', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 600 }}>
                                             📍 View Location
                                         </a>
                                     )}
@@ -280,18 +359,37 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                     )}
 
                     {/* Action Buttons */}
-                    <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
+                    {canApprove && request.facultyStatus === 'pending' && (
+                        <div style={{ marginTop: '1rem' }}>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Remarks / Reason</label>
+                            <textarea
+                                value={remarks}
+                                onChange={(e) => setRemarks(e.target.value)}
+                                placeholder="Required when rejecting; optional when approving"
+                                rows={3}
+                                style={{ width: '100%', padding: '0.75rem', borderRadius: '0.75rem', border: '1px solid #cbd5e1', fontSize: '0.875rem', resize: 'vertical', boxSizing: 'border-box' }}
+                            />
+                        </div>
+                    )}
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', marginTop: '1rem' }}>
                         {canApprove && request.facultyStatus === 'pending' && (
                             <>
                                 <button onClick={handleReject} disabled={isLoading} style={{
-                                    flex: 1, padding: '0.75rem 1.25rem', background: '#ef4444', color: '#fff',
+                                    flex: 1, minWidth: '140px', padding: '0.75rem 1.25rem', background: '#ef4444', color: '#fff',
                                     border: 'none', borderRadius: '0.75rem', fontWeight: 700, cursor: isLoading ? 'not-allowed' : 'pointer',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
                                 }}>
                                     {isLoading ? <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 6v6M12 12v6"/></svg></span> : 'Reject'}
                                 </button>
+                                <button onClick={handleForward} disabled={isLoading || !onForward} title="Advance this request to the next approver (HOD when no other faculty stage remains)" style={{
+                                    flex: 1, minWidth: '160px', padding: '0.75rem 1.25rem', background: '#0a1628', color: '#fff',
+                                    border: 'none', borderRadius: '0.75rem', fontWeight: 700, cursor: isLoading ? 'not-allowed' : 'pointer',
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                                }}>
+                                    {isLoading ? <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 6v6M12 12v6"/></svg></span> : <span><i className="fas fa-arrow-right" /> Forward to HOD</span>}
+                                </button>
                                 <button onClick={handleApprove} disabled={isLoading} style={{
-                                    flex: 1, padding: '0.75rem 1.25rem', background: '#10b981', color: '#fff',
+                                    flex: 1, minWidth: '140px', padding: '0.75rem 1.25rem', background: '#10b981', color: '#fff',
                                     border: 'none', borderRadius: '0.75rem', fontWeight: 700, cursor: isLoading ? 'not-allowed' : 'pointer',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
                                 }}>
@@ -346,7 +444,7 @@ const StudentProfileModal = ({ student, onClose, onDownloadPDF }) => {
             <div className="modal-overlay">
                 <div className="modal" style={{ width: '400px' }}>
                     <div style={{ padding: '2rem', textAlign: 'center' }}>
-                        <div className="loading-spinner" style={{ width: '40px', height: '40px', border: '4px solid #e2e8f0', borderTopColor: '#4f46e5', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }}></div>
+                        <div className="loading-spinner" style={{ width: '40px', height: '40px', border: '4px solid #e2e8f0', borderTopColor: '#1f4ed8', borderRadius: '50%', animation: 'spin 0.8s linear infinite', margin: '0 auto' }}></div>
                         <p style={{ marginTop: '1rem', color: '#64748b' }}>Loading student profile...</p>
                     </div>
                 </div>
@@ -478,25 +576,6 @@ const StudentProfileModal = ({ student, onClose, onDownloadPDF }) => {
 };
 
 /* ─────────────────────────────────────────────────────────────
-   EMPTY STATE
-───────────────────────────────────────────────────────────── */
-const EmptyState = ({ icon, title, subtitle, action, actionLabel }) => (
-    <div style={{ textAlign: 'center', padding: '4rem 2rem', color: '#94a3b8' }}>
-        <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>{icon}</div>
-        <h3 style={{ margin: '0 0 0.5rem', color: '#334155', fontSize: '1.125rem', fontWeight: 600 }}>{title}</h3>
-        <p style={{ margin: '0 0 1.5rem', color: '#64748b', fontSize: '0.875rem' }}>{subtitle}</p>
-        {action && (
-            <button onClick={action} style={{
-                padding: '0.6rem 1.5rem', background: '#1e3a8a', color: '#fff',
-                border: 'none', borderRadius: '0.75rem', fontWeight: 600, cursor: 'pointer', fontSize: '0.875rem',
-            }}>
-                {actionLabel}
-            </button>
-        )}
-    </div>
-);
-
-/* ─────────────────────────────────────────────────────────────
    MAIN FACULTY DASHBOARD
 ───────────────────────────────────────────────────────────── */
 /* ─────────────────────────────────────────────────────────────
@@ -573,7 +652,6 @@ const FacultyDashboard = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 15;
     const [selectedRequestIds, setSelectedRequestIds] = useState(new Set());
-    const [viewMode, setViewMode] = useState('table'); // 'table' | 'cards'
 
     // Modals
     const [selectedRequest, setSelectedRequest] = useState(null);
@@ -670,10 +748,36 @@ const FacultyDashboard = () => {
         }
     };
 
-    const handleReject = (id, name) => setActionModal({
-        isOpen: true, title: 'Reject Request', message: `Reason for rejecting ${name}'s request:`, placeholder: 'e.g., Incomplete documentation', type: 'input',
-        onConfirm: async (reason) => { if (!reason) return; try { await leaveService.facultyReject(id, reason); showNotification(`❌ Rejected for ${name}`); await loadData(); } catch (err) { showNotification(`❌ Failed: ${err.message}`); } }
-    });
+    // Explicit "Forward to HOD": advances one approval step and refreshes the
+    // list. The backend returns the request it updated.
+    const handleForward = async (id, name) => {
+        const result = await leaveService.facultyForwardToHod(id);
+        if (!result.success) {
+            showNotification(`❌ Failed to forward: ${result.message}`);
+            throw new Error(result.message);
+        }
+        showNotification(`📤 Forwarded ${name}'s request to the next approver`);
+        await loadData();
+    };
+
+    // A row-level reject without a reason opens the prompt modal. The detail
+    // modal passes the typed reason, which is sent directly (no second modal).
+    const handleReject = async (id, name, reason) => {
+        if (reason) {
+            try {
+                await leaveService.facultyReject(id, reason);
+                showNotification(`❌ Rejected for ${name}`);
+                await loadData();
+            } catch (err) {
+                showNotification(`❌ Failed: ${err.message}`);
+            }
+            return;
+        }
+        setActionModal({
+            isOpen: true, title: 'Reject Request', message: `Reason for rejecting ${name}'s request:`, placeholder: 'e.g., Incomplete documentation', type: 'input',
+            onConfirm: async (reason) => { if (!reason) return; try { await leaveService.facultyReject(id, reason); showNotification(`❌ Rejected for ${name}`); await loadData(); } catch (err) { showNotification(`❌ Failed: ${err.message}`); } }
+        });
+    };
 
     const handleBulkApprove = async () => {
         if (selectedRequestIds.size === 0) return;
@@ -842,6 +946,7 @@ const FacultyDashboard = () => {
                     onClose={() => setShowRequestDetail(false)}
                     onApprove={handleApprove}
                     onReject={handleReject}
+                    onForward={handleForward}
                     facultyEmail={user.email}
                     userRole={user.role}
                 />
@@ -857,16 +962,13 @@ const FacultyDashboard = () => {
             )}
 
             {/* ── TOP NAV ── */}
-            <header className="topnav" style={{
-                background: 'linear-gradient(135deg, #1e3a8a 0%, #0ea5e9 100%)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)'
-            }}>
+            <header className="topnav erp-faculty-topnav">
                 <div className="topnav-inner">
                     <div className="topnav-brand" style={{ gap: '1rem' }}>
-                        <img src={logo} alt="NEC Logo" style={{ height: '45px' }} />
+                        <img src={logo} alt="NEC Logo" style={{ height: '42px', borderRadius: '6px' }} />
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span className="brand-text" style={{ color: '#fff', fontSize: '1.25rem', lineHeight: '1.2' }}>Nandha Engineering College</span>
-                            <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.05em' }}>FACULTY PORTAL</span>
+                            <span className="brand-text" style={{ fontSize: '1.05rem', lineHeight: '1.2' }}>Nandha Engineering College</span>
+                            <span style={{ color: 'rgba(255,255,255,0.55)', fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.14em' }}>FACULTY PORTAL</span>
                         </div>
                     </div>
 
@@ -945,13 +1047,13 @@ const FacultyDashboard = () => {
 
                 {/* Quick Actions */}
                 <div className="card fade-in" style={{ padding: '1.5rem', animationDelay: '150ms', marginBottom: '2rem' }}>
-                    <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>⚡ Quick Actions</h2>
+                    <h2 style={{ margin: '0 0 1rem', fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>Quick actions</h2>
                     <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
                         <button onClick={() => navigate('/faculty-apply')} style={{
                             display: 'flex', alignItems: 'center', gap: '0.5rem',
-                            padding: '0.75rem 1.25rem', background: 'linear-gradient(135deg,#1e40af,#0ea5e9)', color: '#fff',
+                            padding: '0.75rem 1.25rem', background: 'var(--erp-ink)', color: '#fff',
                             border: 'none', borderRadius: '0.75rem', fontWeight: 600, cursor: 'pointer', fontSize: '0.875rem',
-                            boxShadow: '0 4px 12px rgba(14,165,233,.35)',
+                            boxShadow: '0 4px 12px rgba(10,22,40,.18)',
                         }}>
                             <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2v20M4.93 4.93l14.14 14.14"/></svg>
                             Apply Leave / OD
@@ -999,10 +1101,10 @@ const FacultyDashboard = () => {
                 <div className="card fade-in" style={{ padding: '1.5rem', animationDelay: '150ms', marginBottom: '2rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
                         <div>
-                            <h2 style={{ margin: '0 0 .3rem', fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>🎓 Student Details</h2>
+                            <h2 style={{ margin: '0 0 .3rem', fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>Student details</h2>
                             <p style={{ margin: 0, color: '#64748b', fontSize: '.875rem' }}>Complete profiles — faculty-editable overview, live leave/OD + student-submitted internships, publications & certifications</p>
                         </div>
-                        <button onClick={() => setIsStudentDetailsOpen(true)} style={{ background: 'linear-gradient(135deg,#1e40af,#0ea5e9)', color: '#fff', border: 'none', borderRadius: '.75rem', padding: '.75rem 1.5rem', cursor: 'pointer', fontWeight: 700, fontSize: '.9rem', display: 'flex', alignItems: 'center', gap: '.5rem', boxShadow: '0 4px 12px rgba(14,165,233,.35)', transition: 'all .2s', flexShrink: 0 }}
+                        <button onClick={() => setIsStudentDetailsOpen(true)} style={{ background: 'var(--erp-ink)', color: '#fff', border: 'none', borderRadius: '.75rem', padding: '.75rem 1.5rem', cursor: 'pointer', fontWeight: 700, fontSize: '.9rem', display: 'flex', alignItems: 'center', gap: '.5rem', boxShadow: '0 4px 12px rgba(10,22,40,.18)', transition: 'all .2s', flexShrink: 0 }}
                             onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.boxShadow = '0 8px 20px rgba(14,165,233,.45)'; }}
                             onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(14,165,233,.35)'; }}>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
@@ -1014,9 +1116,9 @@ const FacultyDashboard = () => {
                             { dot: '#10b981', bg: '#f0fdf4', border: '#bbf7d0', color: '#166534', text: `${proctees.length} Proctees` },
                             { dot: '#3b82f6', bg: '#eff6ff', border: '#bfdbfe', color: '#1e40af', text: `${students.length} Students` },
                             { dot: '#f59e0b', bg: '#fffbeb', border: '#fde68a', color: '#92400e', text: 'Live Leave & OD' },
-                            { dot: '#8b5cf6', bg: '#faf5ff', border: '#e9d5ff', color: '#6d28d9', text: 'Student Certs & NPTEL' },
+                            { dot: '#1f4ed8', bg: '#eef2fb', border: '#d8e2fa', color: '#1f4ed8', text: 'Student Certs & NPTEL' },
                             { dot: '#0ea5e9', bg: '#f0f9ff', border: '#bae6fd', color: '#0369a1', text: 'Student Internships & Pubs' },
-                            { dot: '#10b981', bg: '#f0fdf4', border: '#bbf7d0', color: '#065f46', text: '✏️ Faculty Editable Overview' },
+                            { dot: '#10b981', bg: '#f0fdf4', border: '#bbf7d0', color: '#065f46', text: 'Faculty editable overview' },
                         ].map(c => (
                             <span key={c.text} style={{ display: 'inline-flex', alignItems: 'center', gap: '.4rem', background: c.bg, border: `1px solid ${c.border}`, borderRadius: '999px', padding: '.28rem .8rem', fontSize: '.73rem', color: c.color, fontWeight: 600 }}>
                                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: c.dot, display: 'inline-block', flexShrink: 0 }}></span>
@@ -1123,7 +1225,6 @@ const FacultyDashboard = () => {
                                         </td></tr>
                                         : paginatedRequests.map(req => {
                                             const isSelected = selectedRequestIds.has(req.id);
-                                            const days = req.fromDate && req.toDate ? Math.max(1, Math.ceil((new Date(req.toDate) - new Date(req.fromDate)) / 86400000) + 1) : 1;
                                             const isProctor = req.proctorEmail?.toLowerCase() === user.email.toLowerCase();
                                             const isClassFaculty = req.classFacultyEmail?.toLowerCase() === user.email.toLowerCase();
                                             const canAct = isProctor || isClassFaculty;
@@ -1133,10 +1234,8 @@ const FacultyDashboard = () => {
                                             return (
                                                 <tr key={req.id} style={{ borderBottom: '1px solid #f1f5f9', background: isSelected ? '#fef3c7' : 'transparent', transition: 'background 0.2s', cursor: 'pointer' }}
                                                     onClick={() => {
-                                                        if (!isSelected) {
-                                                            setSelectedRequest(req);
-                                                            setShowRequestDetail(true);
-                                                        }
+                                                        setSelectedRequest(req);
+                                                        setShowRequestDetail(true);
                                                     }}
                                                 >
                                                     <td style={{ padding: '0.75rem 1rem' }}>
@@ -1144,6 +1243,7 @@ const FacultyDashboard = () => {
                                                             type="checkbox"
                                                             checked={isSelected}
                                                             onChange={() => toggleSelectRequest(req.id)}
+                                                            onClick={(e) => e.stopPropagation()}
                                                             style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                                                         />
                                                     </td>
@@ -1160,7 +1260,7 @@ const FacultyDashboard = () => {
                                                         </div>
                                                     </td>
                                                     <td style={{ padding: '0.75rem 1rem' }}>
-                                                        <span style={{ display: 'inline-block', padding: '1px 4px', fontSize: '0.6rem', marginRight: '4px', background: isOd ? '#ede9fe' : '#fef9c3', color: isOd ? '#7c3aed' : '#854d0e', borderRadius: '4px' }}>
+                                                        <span style={{ display: 'inline-block', padding: '1px 4px', fontSize: '0.6rem', marginRight: '4px', background: isOd ? '#eef2fb' : '#fef9c3', color: isOd ? '#1f4ed8' : '#854d0e', borderRadius: '4px' }}>
                                                             {req.type}
                                                         </span>
                                                         {req.proctorEmail?.toLowerCase() === user.email.toLowerCase() && req.proctorStatus === 'pending' && <span style={{ color: '#059669', fontSize: '0.7rem', fontWeight: 600, display: 'block', marginTop: '0.25rem' }}>{req.proctorStatus === 'pending' ? '• Proctor Approval' : ''}</span>}
@@ -1231,7 +1331,7 @@ const FacultyDashboard = () => {
                             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
                             <h2>My Leave / OD Status</h2>
                         </div>
-                        <button onClick={() => navigate('/faculty-apply')} className="btn-approve" style={{ border: 'none', cursor: 'pointer' }}>Apply New</button>
+                        <button onClick={() => navigate('/faculty-apply')} className="erp-btn erp-btn--primary erp-btn--sm" style={{ border: 'none', cursor: 'pointer' }}>Apply New</button>
                     </div>
                     <div className="table-wrapper">
                         {myRequests.length === 0
@@ -1394,7 +1494,7 @@ const MyMenteesModal = ({ isOpen, onClose, facultyEmail, onViewStudent }) => {
                                             <td style={{ padding: '0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{m.year || '—'}</td>
                                             <td style={{ padding: '0.75rem' }}>
                                                 <button onClick={() => { onClose(); onViewStudent(m); }} style={{
-                                                    padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
+                                                    padding: '0.4rem 0.8rem', background: '#1f4ed8', color: '#fff', border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
                                                 }}>View</button>
                                             </td>
                                         </tr>
@@ -1510,7 +1610,7 @@ const LeaveHistoryModal = ({ isOpen, onClose, proctees, students, onViewStudent 
                                                 </td>
                                                 <td style={{ padding: '0.75rem' }}>
                                                     <button onClick={() => { onClose(); onViewStudent({ name: r.studentName, email: r.studentEmail, registerNo: r.registerNo, department: r.department, year: r.year }); }} style={{
-                                                        padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff', border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
+                                                        padding: '0.4rem 0.8rem', background: '#1f4ed8', color: '#fff', border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
                                                     }}>View Profile</button>
                                                 </td>
                                             </tr>

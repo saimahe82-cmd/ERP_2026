@@ -84,6 +84,8 @@ const AdminLogin = () => {
                     <input
                         type="text"
                         required
+                        name="username"
+                        autoComplete="username"
                         placeholder="Enter admin username"
                         value={username}
                         onChange={(e) => setUsername(e.target.value)}
@@ -95,6 +97,8 @@ const AdminLogin = () => {
                     <input
                         type="password"
                         required
+                        name="password"
+                        autoComplete="current-password"
                         placeholder="Enter admin password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}

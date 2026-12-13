@@ -422,6 +422,15 @@
   padding: 32px;
   box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
   animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  /* Keep long approval forms scrollable without showing a scrollbar. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hod-dashboard-wrapper .modal::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 @keyframes slideUp {
@@ -502,4 +511,266 @@
 
 .hod-dashboard-wrapper .modal-actions-area {
   margin-top: 16px;
+}
+
+/* ==========================================================================
+   ERP design-system integration — Swiss institutional skin
+   ========================================================================== */
+
+.hod-dashboard-wrapper {
+  background: var(--erp-canvas);
+  font-family: var(--erp-font);
+  color: var(--erp-ink);
+}
+
+.hod-dashboard-wrapper .sidebar {
+  width: 264px;
+  background: var(--erp-ink);
+  color: rgba(255, 255, 255, 0.6);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: none;
+}
+
+.hod-dashboard-wrapper .sidebar-header {
+  height: 80px;
+  padding: 0 1.35rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.95rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: #fff;
+}
+
+.hod-dashboard-wrapper .sidebar-nav {
+  padding: 1.1rem 0.85rem;
+  gap: 2px;
+}
+
+.hod-dashboard-wrapper .sidebar-nav button,
+.hod-dashboard-wrapper .sidebar-nav a {
+  padding: 0.62rem 0.7rem;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8125rem;
+  font-weight: 450;
+}
+
+.hod-dashboard-wrapper .sidebar-nav button:hover,
+.hod-dashboard-wrapper .sidebar-nav a:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  transform: none;
+}
+
+.hod-dashboard-wrapper .sidebar-nav button.active,
+.hod-dashboard-wrapper .sidebar-nav a.active {
+  background: rgba(255, 255, 255, 0.09);
+  color: #fff;
+  box-shadow: inset 2px 0 0 #6c8cff;
+}
+
+.hod-dashboard-wrapper .sidebar-nav svg {
+  width: 18px;
+  height: 18px;
+}
+
+.hod-dashboard-wrapper .main {
+  background: var(--erp-canvas);
+}
+
+/* Dark institutional top bar, matching the faculty workspace */
+.hod-dashboard-wrapper .topbar.erp-hod-topbar {
+  height: 68px;
+  padding: 0 2rem;
+  background: var(--erp-ink);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: none;
+}
+
+.erp-hod-topbar__title {
+  display: block;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+
+.erp-hod-topbar__sub {
+  display: block;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.erp-hod-topbar__dept {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.28rem 0.6rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.erp-hod-topbar__user {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.hod-dashboard-wrapper .content {
+  max-width: 1440px;
+  padding: 1.75rem 2rem 3rem;
+}
+
+.hod-dashboard-wrapper .content h1 {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  margin-bottom: 1.25rem;
+}
+
+.hod-dashboard-wrapper .stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.hod-dashboard-wrapper .stat-card {
+  padding: 1.15rem 1.25rem;
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  box-shadow: var(--erp-shadow);
+}
+
+.hod-dashboard-wrapper .stat-card:hover {
+  border-color: var(--erp-line);
+  box-shadow: var(--erp-shadow-lift);
+}
+
+.hod-dashboard-wrapper .stat-card-header {
+  margin-bottom: 0.85rem;
+}
+
+.hod-dashboard-wrapper .stat-card-title {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--erp-muted-2);
+}
+
+.hod-dashboard-wrapper .stat-card-icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--erp-accent-soft);
+  border: 1px solid #d8e2fa;
+  color: var(--erp-accent);
+}
+
+.hod-dashboard-wrapper .stat-card-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+.hod-dashboard-wrapper .stat-card-value {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  color: var(--erp-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.hod-dashboard-wrapper .stat-card-desc {
+  font-size: 0.75rem;
+  color: var(--erp-muted-2);
+}
+
+.hod-dashboard-wrapper .card {
+  border-radius: 10px;
+  border: 1px solid var(--erp-line);
+  box-shadow: var(--erp-shadow);
+  margin-bottom: 1.25rem;
+}
+
+.hod-dashboard-wrapper .card-header {
+  padding: 1rem 1.35rem;
+  font-size: 0.9375rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  border-bottom: 1px solid var(--erp-line-soft);
+}
+
+.hod-dashboard-wrapper thead th {
+  padding: 0.65rem 1.35rem;
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  background: var(--erp-panel);
+  border-bottom: 1px solid var(--erp-line);
+}
+
+.hod-dashboard-wrapper tbody td {
+  padding: 0.72rem 1.35rem;
+  font-size: 0.8125rem;
+}
+
+.hod-dashboard-wrapper .badge {
+  border-radius: 2px;
+  padding: 0.18rem 0.5rem;
+  font-size: 0.6875rem;
+}
+
+@media (max-width: 1200px) {
+  .hod-dashboard-wrapper .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .hod-dashboard-wrapper {
+    flex-direction: column;
+  }
+
+  .hod-dashboard-wrapper .sidebar {
+    width: 100%;
+    min-height: 0;
+  }
+
+  .hod-dashboard-wrapper .sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0.65rem 1rem;
+  }
+
+  .hod-dashboard-wrapper .sidebar-nav button,
+  .hod-dashboard-wrapper .sidebar-nav a {
+    white-space: nowrap;
+  }
+
+  .hod-dashboard-wrapper .content {
+    padding: 1.25rem;
+  }
+
+  .hod-dashboard-wrapper .topbar.erp-hod-topbar {
+    padding: 0 1.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hod-dashboard-wrapper .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .erp-hod-topbar__user {
+    display: none;
+  }
 }

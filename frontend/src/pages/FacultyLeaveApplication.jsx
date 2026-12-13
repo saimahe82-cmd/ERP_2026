@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
-import ActionModal from '../components/ActionModal';
 import './FacultyLeaveApplication.css';
 
 const FacultyLeaveApplication = () => {
@@ -29,8 +28,8 @@ const FacultyLeaveApplication = () => {
     });
 
     const [notification, setNotification] = useState('');
-    const [isAlterationModalOpen, setIsAlterationModalOpen] = useState(false);
     const [alterations, setAlterations] = useState([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const showNotification = (msg) => {
         setNotification(msg);
@@ -64,9 +63,23 @@ const FacultyLeaveApplication = () => {
     };
 
     const handleFileChange = (e) => {
-        if (e.target.files[0]) {
-            setOdData(prev => ({ ...prev, orderCopy: e.target.files[0].name }));
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+        const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type);
+        if (!isPdf && !isImage) {
+            showNotification('❌ Only PDF or image files can be uploaded as an order copy.');
+            e.target.value = '';
+            return;
         }
+        if (file.size > 10 * 1024 * 1024) {
+            showNotification('❌ The order copy is too large. Maximum size is 10MB.');
+            e.target.value = '';
+            return;
+        }
+
+        setOdData(prev => ({ ...prev, orderCopy: file }));
     };
 
     const handleSubmitLeave = async (e) => {
@@ -97,31 +110,51 @@ const FacultyLeaveApplication = () => {
 
     const handleSubmitOd = async (e) => {
         e.preventDefault();
+        if (isSubmitting) return;
+        setIsSubmitting(true);
+
         const submissionData = { ...odData };
+        const labels = {
+            workshop: 'Workshop / Seminar',
+            conference: 'Conference',
+            symposium: 'Symposium',
+            placement: 'Placement Activity'
+        };
         if (odData.odType !== 'others') {
-            const labels = {
-                workshop: 'Workshop / Seminar',
-                conference: 'Conference',
-                symposium: 'Symposium',
-                placement: 'Placement Activity'
-            };
             submissionData.purpose = labels[odData.odType] || odData.odType;
         }
 
         const result = await leaveService.applyLeave({
             leaveType: 'od',
+            odType: odData.odType,
+            odTypeLabel: submissionData.purpose,
             fromDate: odData.fromDate,
             toDate: odData.toDate,
+            eventName: odData.eventName,
+            collegeName: odData.address,
             reason: `${submissionData.purpose} - ${odData.eventName} @ ${odData.address}`,
             studentName: user.name,
             alterations: alterations
         }, user);
 
-        if (result.success) {
-            navigate('/faculty-dashboard?message=On Duty request submitted successfully');
-        } else {
+        if (!result.success) {
+            setIsSubmitting(false);
             showNotification('❌ Failed to submit: ' + result.message);
+            return;
         }
+
+        // The file needs the created request id, so it is attached in a second
+        // call. A failed upload never discards the submitted request.
+        let warning = '';
+        if (odData.orderCopy instanceof File) {
+            const upload = await leaveService.uploadOrderCopy(result.request.id, odData.orderCopy);
+            if (!upload.success) {
+                warning = ` (order copy upload failed: ${upload.message})`;
+            }
+        }
+
+        setIsSubmitting(false);
+        navigate(`/faculty-dashboard?message=${encodeURIComponent('On Duty request submitted successfully' + warning)}`);
     };
 
     return (
@@ -135,15 +168,6 @@ const FacultyLeaveApplication = () => {
                     {notification}
                 </div>
             )}
-
-            <ActionModal
-                isOpen={isAlterationModalOpen}
-                onClose={() => setIsAlterationModalOpen(false)}
-                onConfirm={() => setIsAlterationModalOpen(false)}
-                title="Class Alteration Information"
-                type="info"
-                message="Please ensure you have coordinated with your colleagues for class alterations. This section allows you to note which sessions are being handled by other faculty members during your absence."
-            />
 
             <Link to="/faculty-dashboard" className="back-link">
                 <i className="fas fa-arrow-left"></i> Back to Dashboard
@@ -414,6 +438,7 @@ const FacultyLeaveApplication = () => {
                                 <input
                                     type="file"
                                     id="file-upload"
+                                    accept=".pdf,image/*"
                                     style={{ display: 'none' }}
                                     onChange={handleFileChange}
                                 />
@@ -421,7 +446,7 @@ const FacultyLeaveApplication = () => {
                                     <i className="fas fa-cloud-upload-alt"></i>
                                 </div>
                                 <div className="upload-text">
-                                    {odData.orderCopy ? odData.orderCopy : "Click to upload approval proof"}
+                                    {odData.orderCopy ? odData.orderCopy.name : "Click to upload approval proof (PDF or image)"}
                                 </div>
                             </div>
                         </div>
@@ -522,8 +547,8 @@ const FacultyLeaveApplication = () => {
                             )}
                         </div>
 
-                        <button type="submit" className="submit-btn" style={{ marginTop: '1.5rem', width: '100%' }}>
-                            Submit OD Request
+                        <button type="submit" className="submit-btn" style={{ marginTop: '1.5rem', width: '100%' }} disabled={isSubmitting}>
+                            {isSubmitting ? 'Submitting…' : 'Submit OD Request'}
                         </button>
                     </form>
                 </div>

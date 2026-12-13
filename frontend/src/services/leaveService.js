@@ -25,6 +25,10 @@ const leaveService = {
                 toDate: data.toDate,
                 reason: data.reason,
                 alterations: data.alterations || [],
+                odType: data.odType || null,
+                odTypeLabel: data.odTypeLabel || null,
+                eventName: data.eventName || null,
+                collegeName: data.collegeName || null,
                 facultyStatus: callerUser?.role === 'faculty' ? 'approved' : 'pending',
                 hodStatus: 'pending',
                 medicalCertificate: null,
@@ -42,6 +46,15 @@ const leaveService = {
             return { success: true, request };
         } catch (err) {
             return handleError(err, 'Failed to upload medical certificate');
+        }
+    },
+
+    uploadOrderCopy: async (requestId, file) => {
+        try {
+            const request = await db.uploadOrderCopy(requestId, file);
+            return { success: true, request };
+        } catch (err) {
+            return handleError(err, 'Failed to upload order copy');
         }
     },
 
@@ -104,9 +117,9 @@ const leaveService = {
         }
     },
 
-    hodAction: async (requestId, action) => {
+    hodAction: async (requestId, action, remarks) => {
         try {
-            const request = await db.hodAction(requestId, action);
+            const request = await db.hodAction(requestId, action, remarks);
             return { success: true, request };
         } catch (err) {
             return { success: false, message: err.message };
@@ -184,6 +197,17 @@ const leaveService = {
             return await db.getAllFaculty(params);
         } catch {
             return { success: true, faculty: [], count: 0 };
+        }
+    },
+
+    // Proctees / students assigned to a faculty member. The API returns a
+    // plain array, while the dashboard expects { success, students }.
+    getStudentsForFaculty: async (facultyEmail, type = 'proctees') => {
+        try {
+            const students = await db.getStudentsForFaculty(facultyEmail, type);
+            return { success: true, students: Array.isArray(students) ? students : [] };
+        } catch (err) {
+            return { success: false, students: [], message: err.message };
         }
     },
 

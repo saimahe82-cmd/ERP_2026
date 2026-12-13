@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import db from '../services/api';
 import videoStorage from '../services/videoStorage';
-import logo from '../assets/nec-logo.jpeg';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
 import useAutoRefresh from '../hooks/useAutoRefresh';
@@ -17,7 +16,7 @@ const Field = ({ label, value, onChange, type = 'text', icon, readOnly = false, 
     const [focused, setFocused] = useState(false);
     const base = {
         width: '100%', padding: '0.6rem 0.875rem', borderRadius: '0.5rem',
-        border: `1.5px solid ${focused ? '#6366f1' : '#e2e8f0'}`,
+        border: `1.5px solid ${focused ? 'var(--erp-accent)' : '#e2e8f0'}`,
         fontSize: '0.875rem', fontFamily: 'inherit', color: '#1e293b',
         background: readOnly ? '#f8fafc' : '#fff', outline: 'none',
         transition: 'border-color 0.2s', boxSizing: 'border-box',
@@ -103,7 +102,7 @@ const Field = ({ label, value, onChange, type = 'text', icon, readOnly = false, 
 };
 
 /** Detail section card wrapper */
-const DetailSection = ({ title, icon, color = '#6366f1', children, badge }) => (
+const DetailSection = ({ title, icon, color = 'var(--erp-accent)', children, badge }) => (
     <div style={{
         background: '#fff', borderRadius: '1rem', border: '1px solid #e2e8f0',
         overflow: 'hidden', marginBottom: '1.5rem',
@@ -136,7 +135,7 @@ const DetailSection = ({ title, icon, color = '#6366f1', children, badge }) => (
 );
 
 /** Dynamic list editor — add / remove / edit rows */
-const ListEditor = ({ items, setItems, fields, addLabel, color = '#6366f1' }) => {
+const ListEditor = ({ items, setItems, fields, addLabel, color = 'var(--erp-accent)' }) => {
     const addItem = () => {
         const empty = {};
         fields.forEach(f => { empty[f.key] = f.type === 'select' ? (f.options?.[0]?.value || '') : ''; });
@@ -210,7 +209,7 @@ const ListEditor = ({ items, setItems, fields, addLabel, color = '#6366f1' }) =>
 };
 
 /** Specialized Table Editor for compact list data (e.g. Courses) */
-const TableEditor = ({ items, setItems, fields, addLabel, color = '#6366f1' }) => {
+const TableEditor = ({ items, setItems, fields, addLabel, color = 'var(--erp-accent)' }) => {
     const addItem = () => {
         const empty = {};
         fields.forEach(f => {
@@ -361,6 +360,9 @@ const DashboardView = ({ user, setActivePage }) => {
             setQuickForm({ leaveType: 'sick', fromDate: '', toDate: '' });
             loadData();
             setTimeout(() => setSuccessMsg(''), 3000);
+        } else {
+            setSuccessMsg(result.message || 'Failed to submit leave request.');
+            setTimeout(() => setSuccessMsg(''), 4000);
         }
     };
 
@@ -379,12 +381,20 @@ const DashboardView = ({ user, setActivePage }) => {
         setIsSubmittingOD(true);
 
         const execUpload = async (coords) => {
-            await leaveService.uploadOdProof(completionModalReqId, {
+            const result = await leaveService.uploadOdProof(completionModalReqId, {
                 file: completionData.photoBase64,
                 location: coords,
                 certificate: completionData.certBase64,
                 prize: completionData.prize
             });
+            // The service reports failure without throwing, so check it before
+            // claiming success or closing the form.
+            if (!result?.success) {
+                setSuccessMsg(result?.message || 'Failed to upload OD proof. Please try again.');
+                setTimeout(() => setSuccessMsg(''), 4000);
+                setIsSubmittingOD(false);
+                return;
+            }
             setSuccessMsg('OD Evidences successfully locked & verified!');
             setCompletionModalReqId(null);
             setCompletionData({ prize: '', photoBase64: null, certBase64: null, location: null, photoName: '', certName: '' });
@@ -455,7 +465,7 @@ const DashboardView = ({ user, setActivePage }) => {
 
     const getLeaveTypeIcon = (type) => {
         if (type?.includes('Sick')) return { icon: 'fa-briefcase-medical', color: '#ef4444' };
-        if (type?.includes('On-Duty') || type?.includes('OD')) return { icon: 'fa-building', color: '#6366f1' };
+        if (type?.includes('On-Duty') || type?.includes('OD')) return { icon: 'fa-building', color: 'var(--erp-accent)' };
         if (type?.includes('Personal')) return { icon: 'fa-user', color: '#f59e0b' };
         if (type?.includes('Emergency')) return { icon: 'fa-exclamation-triangle', color: '#dc2626' };
         return { icon: 'fa-calendar', color: '#3b82f6' };
@@ -496,73 +506,48 @@ const DashboardView = ({ user, setActivePage }) => {
         },
         quickHeader: {
             padding: '1.25rem 1.5rem', borderBottom: '1px solid #f1f5f9',
-            background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff',
+            background: 'var(--erp-accent)', color: '#fff',
         },
         avatar: {
             width: '42px', height: '42px', borderRadius: '12px',
-            background: 'linear-gradient(135deg, #6366f1, #a78bfa)',
+            background: 'var(--erp-accent)',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             fontWeight: 700, fontSize: '0.875rem', flexShrink: 0,
         },
     };
 
-    const hoverCard = (e, enter) => {
-        e.currentTarget.style.transform = enter ? 'translateY(-2px)' : 'translateY(0)';
-        e.currentTarget.style.boxShadow = enter ? '0 8px 25px rgba(0,0,0,0.08)' : '0 1px 3px rgba(0,0,0,0.04)';
-    };
+    const todayLabel = new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    const maxBalance = user?.maxLeaveBalance || 12;
 
     return (
         <>
-            {/* Top Bar */}
-            <div style={{ ...s.topBar, height: '80px', padding: '0 2.5rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-                    <img src={logo} alt="NEC Logo" style={{ height: '50px' }} />
-                    <div>
-                        <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--primary)', letterSpacing: '-0.02em', margin: 0 }}>
-                            Nandha Engineering College
-                        </h1>
-                        <p style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.125rem', fontWeight: 600, letterSpacing: '0.05em', margin: 0 }}>
-                            STUDENT PORTAL
-                        </p>
-                    </div>
+            {/* Page header */}
+            <div className="erp-page-head">
+                <div>
+                    <span className="erp-eyebrow">
+                        Student portal · {user?.department || 'CSE'} · Year {user?.year || 'III'}
+                    </span>
+                    <h1 className="erp-page-title">
+                        Dashboard
+                    </h1>
+                    <p className="erp-page-sub">Everything moving across your leave and on-duty records, in one view.</p>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                    <div style={{
-                        display: 'flex', alignItems: 'center', gap: '0.5rem',
-                        background: '#f8fafc', padding: '0.5rem 1rem', borderRadius: '0.5rem',
-                        border: '1px solid #e2e8f0', fontSize: '0.8rem', color: '#64748b',
-                    }}>
-                        <i className="fas fa-calendar-day" />
-                        {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
-                    </div>
-                    <div style={{
-                        padding: '0.5rem 0.875rem', borderRadius: '0.5rem',
-                        background: '#f8fafc', border: '1px solid #e2e8f0',
-                        fontSize: '0.8rem', fontWeight: 500, color: '#6366f1',
-                    }}>
-                        {user?.department || 'CSE'} · Year {user?.year || 'III'}
-                    </div>
+                <div className="erp-page-head__aside">
+                    <span className="erp-chip">
+                        <i className="far fa-calendar" aria-hidden="true" /> {todayLabel}
+                    </span>
+                    <Link to="/apply-leave" className="erp-btn erp-btn--primary">
+                        <i className="fas fa-plus" aria-hidden="true" /> New request
+                    </Link>
                 </div>
             </div>
 
-            <div style={s.content}>
+            <div className="erp-page">
                 {/* Success Message */}
                 {successMsg && (
-                    <div style={{
-                        background: 'linear-gradient(135deg, rgba(16,185,129,0.08), rgba(16,185,129,0.04))',
-                        border: '1px solid rgba(16,185,129,0.2)', color: '#059669',
-                        padding: '1rem 1.25rem', borderRadius: '0.75rem',
-                        marginBottom: '1.5rem', fontSize: '0.875rem', fontWeight: 500,
-                        display: 'flex', alignItems: 'center', gap: '0.75rem',
-                    }}>
-                        <div style={{
-                            width: '28px', height: '28px', borderRadius: '50%',
-                            background: 'rgba(16,185,129,0.15)', display: 'flex',
-                            alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-                        }}>
-                            <i className="fas fa-check" style={{ fontSize: '0.75rem' }} />
-                        </div>
-                        {successMsg}
+                    <div className="erp-alert erp-alert--success">
+                        <i className="fas fa-circle-check" aria-hidden="true" />
+                        <span>{successMsg}</span>
                     </div>
                 )}
 
@@ -611,14 +596,14 @@ const DashboardView = ({ user, setActivePage }) => {
                                 style={{
                                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                                     padding: '0.625rem 1.25rem', borderRadius: '0.625rem',
-                                    background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                                    background: 'var(--erp-accent)',
                                     color: '#fff', border: 'none', fontWeight: 600, fontSize: '0.85rem',
                                     cursor: 'pointer', fontFamily: 'inherit',
-                                    boxShadow: '0 4px 14px rgba(99,102,241,0.35)',
+                                    boxShadow: '0 4px 14px rgba(10,22,40,0.25)',
                                     transition: 'all 0.2s ease',
                                 }}
-                                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(99,102,241,0.45)'; }}
-                                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(99,102,241,0.35)'; }}
+                                onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(10,22,40,0.35)'; }}
+                                onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(10,22,40,0.25)'; }}
                             >
                                 <i className="fas fa-id-card" style={{ fontSize: '0.8rem' }} />
                                 My Details
@@ -628,130 +613,80 @@ const DashboardView = ({ user, setActivePage }) => {
                 )}
 
                 {/* AI Analysis Banner */}
-                <div style={{ marginBottom: '1.75rem' }}>
-                    <Link to="/student-analysis" style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                        background: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 50%, #3b82f6 100%)',
-                        padding: '1.5rem 2rem', borderRadius: '1rem',
-                        textDecoration: 'none', color: '#fff',
-                        boxShadow: '0 8px 25px rgba(139,92,246,0.3)',
-                        transition: 'transform 0.2s',
-                    }}
-                        onMouseEnter={e => e.currentTarget.style.transform = 'translateY(-3px)'}
-                        onMouseLeave={e => e.currentTarget.style.transform = 'translateY(0)'}
-                    >
+                <div style={{ marginBottom: '1.25rem' }}>
+                    <Link to="/student-analysis" className="erp-feature">
                         <div>
-                            <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: '0.75rem', textShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
-                                <i className="fas fa-sparkles" style={{ color: '#fde047' }} /> AI Profile Analysis
-                            </h2>
-                            <p style={{ margin: '0.35rem 0 0 0', opacity: 0.95, fontSize: '0.9rem', fontWeight: 500 }}>
-                                Discover your strengths, hidden interests, and get personalized insights based on your academic journey!
+                            <span className="erp-feature__eyebrow">
+                                <i className="fas fa-chart-line" aria-hidden="true" /> Intelligence
+                            </span>
+                            <h2>Your academic profile, read back to you.</h2>
+                            <p>
+                                Surface your strengths, hidden interests and personalised insights from
+                                your academic journey — generated from your own record.
                             </p>
                         </div>
-                        <div style={{
-                            background: '#fff', color: '#8b5cf6', padding: '0.75rem 1.5rem',
-                            borderRadius: '9999px', fontWeight: 800, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em',
-                            display: 'flex', alignItems: 'center', gap: '0.5rem', boxShadow: '0 4px 10px rgba(0,0,0,0.1)'
-                        }}>
-                            See Your Analysis <i className="fas fa-arrow-right" />
-                        </div>
+                        <span className="erp-feature__cta">
+                            See your analysis <i className="fas fa-arrow-right" aria-hidden="true" />
+                        </span>
                     </Link>
                 </div>
 
                 {/* ── Stats Cards ── */}
-                <div style={s.statsRow}>
-                    {/* Leave Balance — circular progress */}
-                    <div
-                        style={{ ...s.statCard, display: 'flex', alignItems: 'center', gap: '1.25rem' }}
-                        onMouseEnter={e => hoverCard(e, true)}
-                        onMouseLeave={e => hoverCard(e, false)}
-                    >
-                        <div style={s.statGlow('#6366f1')} />
-                        <div style={{ position: 'relative', width: '64px', height: '64px', flexShrink: 0 }}>
-                            <svg width="64" height="64" style={{ transform: 'rotate(-90deg)' }}>
-                                <circle cx="32" cy="32" r="27" fill="none" stroke="#f1f5f9" strokeWidth="5" />
-                                <circle cx="32" cy="32" r="27" fill="none" stroke="url(#gradBalance)" strokeWidth="5"
-                                    strokeDasharray={2 * Math.PI * 27}
-                                    strokeDashoffset={2 * Math.PI * 27 - (balancePct / 100) * 2 * Math.PI * 27}
-                                    strokeLinecap="round"
-                                    style={{ transition: 'stroke-dashoffset 0.8s ease' }}
+                <div className="erp-grid-4" style={{ marginBottom: '1.25rem' }}>
+                    <div className="erp-stat erp-stat--ink erp-stat--gauge">
+                        <div className="erp-gauge">
+                            <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">
+                                <circle className="erp-gauge__track" cx="29" cy="29" r="25" />
+                                <circle
+                                    className="erp-gauge__bar"
+                                    cx="29"
+                                    cy="29"
+                                    r="25"
+                                    strokeDasharray={2 * Math.PI * 25}
+                                    strokeDashoffset={2 * Math.PI * 25 - (balancePct / 100) * 2 * Math.PI * 25}
                                 />
-                                <defs>
-                                    <linearGradient id="gradBalance" x1="0" y1="0" x2="1" y2="1">
-                                        <stop offset="0%" stopColor="#6366f1" />
-                                        <stop offset="100%" stopColor="#8b5cf6" />
-                                    </linearGradient>
-                                </defs>
                             </svg>
-                            <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: '1rem', color: '#6366f1' }}>
-                                {stats.balance}
-                            </div>
+                            <span className="erp-gauge__value">{stats.balance}</span>
                         </div>
                         <div>
-                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Leave Balance</div>
-                            <div style={{ fontSize: '1.375rem', fontWeight: 800, color: '#1e293b', marginTop: '0.125rem' }}>
-                                {stats.balance} <span style={{ fontSize: '0.8rem', fontWeight: 500, color: '#94a3b8' }}>/ 12 days</span>
+                            <div className="erp-stat__label">Leave balance</div>
+                            <div className="erp-stat__value">
+                                {stats.balance} <span>/ {maxBalance} days</span>
                             </div>
+                            <div className="erp-stat__foot">{balancePct}% remaining</div>
                         </div>
-                    </div>
-                    {/* Approved */}
-                    <div style={s.statCard} onMouseEnter={e => hoverCard(e, true)} onMouseLeave={e => hoverCard(e, false)}>
-                        <div style={s.statGlow('#10b981')} />
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
-                            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'linear-gradient(135deg,rgba(16,185,129,0.12),rgba(16,185,129,0.06))', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(16,185,129,0.15)' }}>
-                                <i className="fas fa-check-circle" style={{ color: '#10b981', fontSize: '1.125rem' }} />
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Approved</div>
-                        </div>
-                        <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1e293b', marginTop: '1rem' }}>{String(stats.approved).padStart(2, '0')}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Total approved leaves</div>
                     </div>
 
-                    {/* Pending */}
-                    <div style={s.statCard} onMouseEnter={e => hoverCard(e, true)} onMouseLeave={e => hoverCard(e, false)}>
-                        <div style={s.statGlow('#f59e0b')} />
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
-                            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'linear-gradient(135deg,rgba(245,158,11,0.12),rgba(245,158,11,0.06))', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(245,158,11,0.15)' }}>
-                                <i className="fas fa-clock" style={{ color: '#f59e0b', fontSize: '1.125rem' }} />
+                    {[
+                        { label: 'Approved', value: stats.approved, foot: 'Leaves approved', icon: 'fa-check', tone: 'green' },
+                        { label: 'Pending', value: stats.pending, foot: 'Awaiting approval', icon: 'fa-clock', tone: 'amber' },
+                        { label: 'Rejected', value: stats.rejected, foot: 'Declined requests', icon: 'fa-xmark', tone: 'red' },
+                    ].map((card) => (
+                        <div className="erp-stat" key={card.label}>
+                            <div className="erp-stat__top">
+                                <span className="erp-stat__label">{card.label}</span>
+                                <span className={`erp-stat__icon erp-stat__icon--${card.tone}`}>
+                                    <i className={`fas ${card.icon}`} aria-hidden="true" />
+                                </span>
                             </div>
-                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending</div>
+                            <div className="erp-stat__value">{card.value}</div>
+                            <div className="erp-stat__foot">{card.foot}</div>
                         </div>
-                        <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1e293b', marginTop: '1rem' }}>{String(stats.pending).padStart(2, '0')}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Awaiting approval</div>
-                    </div>
-
-                    {/* Rejected */}
-                    <div style={s.statCard} onMouseEnter={e => hoverCard(e, true)} onMouseLeave={e => hoverCard(e, false)}>
-                        <div style={s.statGlow('#ef4444')} />
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
-                            <div style={{ width: '48px', height: '48px', borderRadius: '14px', background: 'linear-gradient(135deg,rgba(239,68,68,0.12),rgba(239,68,68,0.06))', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid rgba(239,68,68,0.15)' }}>
-                                <i className="fas fa-times-circle" style={{ color: '#ef4444', fontSize: '1.125rem' }} />
-                            </div>
-                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Rejected</div>
-                        </div>
-                        <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1e293b', marginTop: '1rem' }}>{String(stats.rejected).padStart(2, '0')}</div>
-                        <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.25rem' }}>Declined requests</div>
-                    </div>
+                    ))}
                 </div>
 
                 {/* ── Main Grid: Table + Quick Apply ── */}
-                <div style={s.gridMain}>
+                <div className="erp-grid-main">
                     {/* Requests Table */}
-                    <div style={s.tableCard}>
-                        <div style={s.tableHead}>
+                    <div className="erp-card">
+                        <div className="erp-card__head">
                             <div>
-                                <h3 style={{ fontWeight: 700, fontSize: '1rem', color: '#0f172a' }}>Recent Requests</h3>
-                                <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.125rem' }}>Your latest leave & OD applications</p>
+                                <h3 className="erp-card__title">Recent requests</h3>
+                                <p className="erp-card__sub">Your latest leave & on-duty applications</p>
                             </div>
-                            <Link to="/apply-leave" style={{
-                                display: 'inline-flex', alignItems: 'center', gap: '0.375rem',
-                                padding: '0.5rem 1rem', borderRadius: '0.5rem',
-                                background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                                color: '#fff', fontSize: '0.8rem', fontWeight: 600,
-                                textDecoration: 'none', boxShadow: '0 2px 8px rgba(99,102,241,0.3)',
-                            }}>
-                                <i className="fas fa-plus" style={{ fontSize: '0.7rem' }} />
-                                New Request
+                            <Link to="/apply-leave" className="erp-btn erp-btn--accent erp-btn--sm">
+                                <i className="fas fa-plus" style={{ fontSize: '0.65rem' }} aria-hidden="true" />
+                                New request
                             </Link>
                         </div>
                         <div>
@@ -902,15 +837,15 @@ const DashboardView = ({ user, setActivePage }) => {
                     </div>
 
                     {/* Quick Apply Panel */}
-                    <div style={s.quickCard}>
-                        <div style={s.quickHeader}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                    <i className="fas fa-bolt" style={{ fontSize: '0.9rem' }} />
-                                </div>
+                    <div className="erp-card">
+                        <div className="erp-card__head">
+                            <div className="erp-row" style={{ flexWrap: 'nowrap' }}>
+                                <span className="erp-stat__icon erp-stat__icon--blue" style={{ width: '32px', height: '32px', fontSize: '0.75rem' }}>
+                                    <i className="fas fa-bolt" aria-hidden="true" />
+                                </span>
                                 <div>
-                                    <h3 style={{ fontWeight: 700, fontSize: '1rem' }}>Quick Apply</h3>
-                                    <p style={{ fontSize: '0.7rem', opacity: 0.7 }}>Fast-track your request</p>
+                                    <h3 className="erp-card__title">Quick apply</h3>
+                                    <p className="erp-card__sub">Fast-track a request</p>
                                 </div>
                             </div>
                         </div>
@@ -929,9 +864,9 @@ const DashboardView = ({ user, setActivePage }) => {
                                                 onClick={() => setQuickForm({ ...quickForm, leaveType: opt.value })}
                                                 style={{
                                                     flex: 1, padding: '0.625rem 0.5rem', borderRadius: '0.5rem',
-                                                    border: quickForm.leaveType === opt.value ? '2px solid #6366f1' : '1px solid #e2e8f0',
-                                                    background: quickForm.leaveType === opt.value ? 'rgba(99,102,241,0.05)' : '#fff',
-                                                    color: quickForm.leaveType === opt.value ? '#6366f1' : '#64748b',
+                                                    border: quickForm.leaveType === opt.value ? '2px solid var(--erp-accent)' : '1px solid #e2e8f0',
+                                                    background: quickForm.leaveType === opt.value ? 'rgba(31,78,216,0.06)' : '#fff',
+                                                    color: quickForm.leaveType === opt.value ? 'var(--erp-accent)' : '#64748b',
                                                     cursor: 'pointer', fontSize: '0.75rem', fontWeight: 600,
                                                     display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.375rem',
                                                     transition: 'all 0.2s ease', fontFamily: 'inherit',
@@ -953,7 +888,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                             <input type="date" required value={quickForm[key]}
                                                 onChange={e => setQuickForm({ ...quickForm, [key]: e.target.value })}
                                                 style={{ width: '100%', padding: '0.625rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.8rem', fontFamily: 'inherit', color: '#1e293b', background: '#fff', outline: 'none', transition: 'border-color 0.2s', boxSizing: 'border-box' }}
-                                                onFocus={e => e.target.style.borderColor = '#6366f1'}
+                                                onFocus={e => e.target.style.borderColor = 'var(--erp-accent)'}
                                                 onBlur={e => e.target.style.borderColor = '#e2e8f0'}
                                             />
                                         </div>
@@ -963,22 +898,22 @@ const DashboardView = ({ user, setActivePage }) => {
                                 {/* Day Display */}
                                 {quickForm.fromDate && quickForm.toDate && (
                                     <div style={{ marginBottom: '1.25rem', textAlign: 'center', background: '#f8fafc', padding: '0.5rem', borderRadius: '0.5rem', border: '1px dashed #cbd5e1' }}>
-                                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6366f1' }}>
+                                        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--erp-accent)' }}>
                                             Duration: {getDuration(quickForm.fromDate, quickForm.toDate)}
                                         </span>
                                     </div>
                                 )}
                                 {!quickForm.fromDate || !quickForm.toDate ? <div style={{ marginBottom: '1.25rem' }} /> : null}
                                 <button type="submit" style={{
-                                    width: '100%', padding: '0.75rem', borderRadius: '0.625rem',
-                                    background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
-                                    color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.875rem',
+                                    width: '100%', padding: '0.75rem', borderRadius: '0.5rem',
+                                    background: 'var(--erp-ink)',
+                                    color: '#fff', border: '1px solid var(--erp-ink)', fontWeight: 600, fontSize: '0.85rem',
                                     cursor: 'pointer', fontFamily: 'inherit',
-                                    boxShadow: '0 4px 14px rgba(99,102,241,0.35)',
+                                    boxShadow: '0 4px 14px rgba(10,22,40,0.18)',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
                                 }}
-                                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(99,102,241,0.45)'; }}
-                                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(99,102,241,0.35)'; }}
+                                    onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 6px 20px rgba(10,22,40,0.28)'; }}
+                                    onMouseLeave={e => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 4px 14px rgba(10,22,40,0.18)'; }}
                                 >
                                     <i className="fas fa-paper-plane" style={{ fontSize: '0.8rem' }} />
                                     Submit Request
@@ -991,7 +926,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                     {[
                                         { to: '/apply-leave', icon: 'fa-file-medical', color: '#10b981', label: 'Detailed Leave Form' },
-                                        { to: '/apply-od', icon: 'fa-briefcase', color: '#6366f1', label: 'On-Duty Application' },
+                                        { to: '/apply-od', icon: 'fa-briefcase', color: '#1f4ed8', label: 'On-Duty Application' },
                                     ].map(item => (
                                         <Link key={item.to} to={item.to} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #f1f5f9', textDecoration: 'none', color: '#475569', fontSize: '0.8rem', fontWeight: 500, transition: 'all 0.15s ease', background: '#fafbfd' }}
                                             onMouseEnter={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.background = '#f8fafc'; }}
@@ -1075,7 +1010,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                     <button
                                         onClick={submitODCompletion}
                                         disabled={isSubmittingOD}
-                                        style={{ width: '100%', padding: '0.75rem', borderRadius: '0.625rem', background: 'linear-gradient(135deg, #0ea5e9, #6366f1)', color: '#fff', border: 'none', fontWeight: 700, cursor: isSubmittingOD ? 'not-allowed' : 'pointer', marginTop: '0.5rem' }}
+                                        style={{ width: '100%', padding: '0.75rem', borderRadius: '0.625rem', background: 'var(--erp-ink)', color: '#fff', border: 'none', fontWeight: 700, cursor: isSubmittingOD ? 'not-allowed' : 'pointer', marginTop: '0.5rem' }}
                                     >
                                         {isSubmittingOD ? 'Verifying & Syncing...' : 'Finalize OD Request'}
                                     </button>
@@ -1125,7 +1060,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
             sem8: { gpa: '', courses: [], labCourses: [], marksheet: null, marksheetName: '' }
         },
         gender: '',
-    }), [user?.section]);
+    }), [user?.section, user?.registerNo]);
 
     // Load initial data from async db
     const [extra, setExtra] = useState(defaultExtra);
@@ -1271,10 +1206,10 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 <button onClick={handleSave} style={{
                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                     padding: '0.625rem 1.375rem', borderRadius: '0.625rem',
-                    background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#6366f1,#8b5cf6)',
+                    background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'var(--erp-accent)',
                     color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.875rem',
                     cursor: 'pointer', fontFamily: 'inherit',
-                    boxShadow: '0 4px 14px rgba(99,102,241,0.3)', transition: 'all 0.3s ease',
+                    boxShadow: '0 4px 14px rgba(10,22,40,0.22)', transition: 'all 0.3s ease',
                 }}>
                     <i className={`fas ${saved ? 'fa-check' : 'fa-floppy-disk'}`} style={{ fontSize: '0.8rem' }} />
                     {saved ? 'Saved!' : 'Save All Changes'}
@@ -1296,7 +1231,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 {/* Stats Banner */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: '1rem', marginBottom: '1.75rem' }}>
                     {[
-                        { label: 'Leave Balance', value: stats.balance ?? 12, sub: 'days left', icon: 'fa-calendar-check', color: '#6366f1' },
+                        { label: 'Leave Balance', value: stats.balance ?? 12, sub: 'days left', icon: 'fa-calendar-check', color: 'var(--erp-accent)' },
                         { label: 'Leave Days Used', value: leaveDaysUsed, sub: 'approved leaves', icon: 'fa-calendar-minus', color: '#f59e0b' },
                         { label: 'OD Days', value: odDaysUsed, sub: 'approved OD days', icon: 'fa-building', color: '#10b981' },
                         { label: 'Pending', value: stats.pending ?? 0, sub: 'awaiting approval', icon: 'fa-clock', color: '#ef4444' },
@@ -1316,7 +1251,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 </div>
 
                 {/* ── 1. Personal Details ── */}
-                <DetailSection title="Personal Details" icon="fa-user-circle" color="#6366f1">
+                <DetailSection title="Personal Details" icon="fa-user-circle" color="var(--erp-accent)">
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1.25rem' }}>
                         <Field label="Full Name" icon="fa-user" value={user?.name} readOnly />
                         <Field label="Register Number" icon="fa-id-badge" value={extra.registerNo} onChange={v => updateExtra('registerNo', v)} />
@@ -1346,7 +1281,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                     <Field label="Address" icon="fa-map-marker-alt" type="textarea" value={extra.address} onChange={v => updateExtra('address', v)} />
 
                     <div style={{ marginTop: '1.25rem', padding: '1.25rem', background: '#f8fafc', borderRadius: '0.875rem', border: '1px solid #e2e8f0' }}>
-                        <p style={{ margin: '0 0 1rem', fontSize: '0.75rem', fontWeight: 700, color: '#6366f1', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        <p style={{ margin: '0 0 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--erp-accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                             <i className="fas fa-share-nodes" style={{ marginRight: '0.5rem' }} /> Professional Links
                         </p>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
@@ -1466,7 +1401,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                             <div style={{
                                 height: '100%', borderRadius: '9999px',
                                 width: `${Math.min((leaveDaysUsed / 12) * 100, 100)}%`,
-                                background: leaveDaysUsed > 9 ? 'linear-gradient(90deg,#ef4444,#dc2626)' : leaveDaysUsed > 6 ? 'linear-gradient(90deg,#f59e0b,#d97706)' : 'linear-gradient(90deg,#6366f1,#8b5cf6)',
+                                background: leaveDaysUsed > 9 ? 'linear-gradient(90deg,#ef4444,#dc2626)' : leaveDaysUsed > 6 ? 'linear-gradient(90deg,#f59e0b,#d97706)' : 'var(--erp-accent)',
                                 transition: 'width 0.8s ease',
                             }} />
                         </div>
@@ -1479,7 +1414,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 </DetailSection>
 
                 {/* ── 4. Semester-wise Performance ── */}
-                <DetailSection title="Semester-wise Performance" icon="fa-chart-column" color="#8b5cf6">
+                <DetailSection title="Semester-wise Performance" icon="fa-chart-column" color="#1f4ed8">
                     <div style={{ marginBottom: '1.5rem' }}>
                         <Field
                             label="Current Semester"
@@ -1560,9 +1495,9 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                                         style={{
                                                             padding: '0.35rem 0.75rem',
                                                             borderRadius: '0.5rem',
-                                                            border: '1px solid #6366f1',
+                                                            border: '1px solid var(--erp-accent)',
                                                             background: semData.marksheet ? '#eff6ff' : '#fff',
-                                                            color: '#6366f1',
+                                                            color: 'var(--erp-accent)',
                                                             fontSize: '0.75rem',
                                                             fontWeight: 600,
                                                             cursor: 'pointer',
@@ -1585,7 +1520,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                         <div style={{ padding: '1.25rem' }}>
                                             {/* THEORY COURSES */}
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', padding: '0.4rem 0.75rem', background: '#f1f5f9', borderRadius: '0.5rem' }}>
-                                                <i className="fas fa-book-open" style={{ color: '#6366f1', fontSize: '0.8rem' }} />
+                                                <i className="fas fa-book-open" style={{ color: 'var(--erp-accent)', fontSize: '0.8rem' }} />
                                                 <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Theory Courses</span>
                                             </div>
                                             <TableEditor
@@ -1595,7 +1530,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                                     updateExtra('semesterGPAs', newGPAs);
                                                 }}
                                                 addLabel="Add Theory Course"
-                                                color="#6366f1"
+                                                color="var(--erp-accent)"
                                                 fields={[
                                                     { key: 'code', label: 'Code', icon: 'fa-tag' },
                                                     { key: 'courseName', label: 'Course Name', icon: 'fa-book' },
@@ -1696,8 +1631,8 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 </DetailSection>
 
                 {/* ── 5. Publications ── */}
-                <DetailSection title="Publications" icon="fa-book-open" color="#8b5cf6">
-                    <ListEditor items={extra.publications} setItems={v => updateExtra('publications', v)} addLabel="Add Publication" color="#8b5cf6"
+                <DetailSection title="Publications" icon="fa-book-open" color="#1f4ed8">
+                    <ListEditor items={extra.publications} setItems={v => updateExtra('publications', v)} addLabel="Add Publication" color="#1f4ed8"
                         fields={[
                             { key: 'title', label: 'Paper Title', icon: 'fa-heading' },
                             { key: 'journal', label: 'Journal / Conference', icon: 'fa-newspaper' },
@@ -1767,10 +1702,10 @@ const MyDetailsView = ({ user, setActivePage }) => {
                     <button onClick={handleSave} style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                         padding: '0.75rem 2rem', borderRadius: '0.75rem',
-                        background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#6366f1,#8b5cf6)',
+                        background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'var(--erp-accent)',
                         color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.9rem',
                         cursor: 'pointer', fontFamily: 'inherit',
-                        boxShadow: '0 4px 14px rgba(99,102,241,0.3)', transition: 'all 0.3s ease',
+                        boxShadow: '0 4px 14px rgba(10,22,40,0.22)', transition: 'all 0.3s ease',
                     }}>
                         <i className={`fas ${saved ? 'fa-check-double' : 'fa-floppy-disk'}`} />
                         {saved ? 'All Changes Saved!' : 'Save All Changes'}
@@ -1865,45 +1800,51 @@ const MyProjectView = ({ user }) => {
             setProjects(updatedProjects);
             localStorage.setItem(PROJECT_KEY, JSON.stringify(updatedProjects));
 
-            // Sync with other valid team members
-            const allUsers = await db.getUsers();
-            let missingStudents = [];
-            for (const member of metadata.team) {
-                if (!member.regNo) continue;
-                // Find valid student by regNo
-                const validStudent = allUsers.find(u =>
-                    u.registerNo?.trim()?.toLowerCase() === member.regNo.trim().toLowerCase() &&
-                    u.role === 'student'
-                );
+            // Sync with other valid team members. Students cannot list all
+            // users (that endpoint is faculty/HOD only), so this cross-browser
+            // sync is best-effort and must never fail the save itself.
+            try {
+                const allUsers = await db.getUsers();
+                let missingStudents = [];
+                for (const member of metadata.team) {
+                    if (!member.regNo) continue;
+                    // Find valid student by regNo
+                    const validStudent = allUsers.find(u =>
+                        u.registerNo?.trim()?.toLowerCase() === member.regNo.trim().toLowerCase() &&
+                        u.role === 'student'
+                    );
 
-                if (!validStudent) {
-                    missingStudents.push(member.regNo);
-                    continue;
-                }
-
-                if (validStudent && validStudent.email.toLowerCase() !== user.email?.toLowerCase()) {
-                    const memberKey = `stu_project_${validStudent.email.toLowerCase()}`;
-                    let memberProjects = [];
-                    try {
-                        const st = localStorage.getItem(memberKey);
-                        if (st) {
-                            const parsed = JSON.parse(st);
-                            memberProjects = Array.isArray(parsed) ? parsed : (parsed.name ? [parsed] : []);
-                        }
-                    } catch (e) { }
-
-                    const mIdx = memberProjects.findIndex(p => p.id === metadata.id);
-                    if (mIdx >= 0) {
-                        memberProjects[mIdx] = metadata;
-                    } else {
-                        memberProjects.push(metadata);
+                    if (!validStudent) {
+                        missingStudents.push(member.regNo);
+                        continue;
                     }
-                    localStorage.setItem(memberKey, JSON.stringify(memberProjects));
-                }
-            }
 
-            if (missingStudents.length > 0) {
-                alert(`Warning: Could not find students with Register No: ${missingStudents.join(', ')}. Project details were not synced to them. Please check their register numbers.`);
+                    if (validStudent && validStudent.email.toLowerCase() !== user.email?.toLowerCase()) {
+                        const memberKey = `stu_project_${validStudent.email.toLowerCase()}`;
+                        let memberProjects = [];
+                        try {
+                            const st = localStorage.getItem(memberKey);
+                            if (st) {
+                                const parsed = JSON.parse(st);
+                                memberProjects = Array.isArray(parsed) ? parsed : (parsed.name ? [parsed] : []);
+                            }
+                        } catch (e) { }
+
+                        const mIdx = memberProjects.findIndex(p => p.id === metadata.id);
+                        if (mIdx >= 0) {
+                            memberProjects[mIdx] = metadata;
+                        } else {
+                            memberProjects.push(metadata);
+                        }
+                        localStorage.setItem(memberKey, JSON.stringify(memberProjects));
+                    }
+                }
+
+                if (missingStudents.length > 0) {
+                    alert(`Warning: Could not find students with Register No: ${missingStudents.join(', ')}. Project details were not synced to them. Please check their register numbers.`);
+                }
+            } catch (syncErr) {
+                console.warn('Team sync skipped:', syncErr?.message || syncErr);
             }
 
             setSaved(true);
@@ -1952,7 +1893,7 @@ const MyProjectView = ({ user }) => {
                             setCurrentProject(defaultProject);
                             setViewMode('form');
                         }}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.625rem 1.25rem', borderRadius: '0.5rem', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff', border: 'none', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(99,102,241,0.3)' }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.625rem 1.25rem', borderRadius: '0.5rem', background: 'var(--erp-accent)', color: '#fff', border: 'none', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(10,22,40,0.22)' }}
                     >
                         <i className="fas fa-plus" /> Add Project
                     </button>
@@ -1982,7 +1923,7 @@ const MyProjectView = ({ user }) => {
                                         setCurrentProject({ ...defaultProject, ...p, team: p.team || [] });
                                         setViewMode('form');
                                     }}
-                                    style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '0.5rem 1rem', borderRadius: '0.5rem', color: '#6366f1', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
+                                    style={{ background: '#f8fafc', border: '1px solid #e2e8f0', padding: '0.5rem 1rem', borderRadius: '0.5rem', color: 'var(--erp-accent)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer' }}
                                 >
                                     Edit Details
                                 </button>
@@ -2009,7 +1950,7 @@ const MyProjectView = ({ user }) => {
                     <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>{error}</span>
                 </div>
             )}
-            <DetailSection title={currentProject.id ? "Edit Project Details" : "Add Project Details"} icon="fa-project-diagram" color="#6366f1">
+            <DetailSection title={currentProject.id ? "Edit Project Details" : "Add Project Details"} icon="fa-project-diagram" color="var(--erp-accent)">
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
                     <Field label="Project Name" value={currentProject.name} onChange={v => setCurrentProject(p => ({ ...p, name: v }))} icon="fa-heading" />
                     <Field label="Domain" value={currentProject.domain} onChange={v => setCurrentProject(p => ({ ...p, domain: v }))} icon="fa-globe" />
@@ -2021,12 +1962,12 @@ const MyProjectView = ({ user }) => {
                 {(currentProject.team || []).length > 0 && (
                     <div style={{ marginBottom: '2rem' }}>
                         <p style={{ fontSize: '0.85rem', fontWeight: 700, color: '#475569', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <i className="fas fa-users-cog" style={{ color: '#6366f1' }} /> Team Member Details (Excluding You)
+                            <i className="fas fa-users-cog" style={{ color: 'var(--erp-accent)' }} /> Team Member Details (Excluding You)
                         </p>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             {(currentProject.team || []).map((m, idx) => (
                                 <div key={idx} style={{ padding: '1.25rem', background: '#f8fafc', borderRadius: '1rem', border: '1px solid #e2e8f0' }}>
-                                    <p style={{ fontSize: '0.75rem', fontWeight: 800, color: '#6366f1', marginBottom: '0.75rem', textTransform: 'uppercase' }}>Member #{idx + 1}</p>
+                                    <p style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--erp-accent)', marginBottom: '0.75rem', textTransform: 'uppercase' }}>Member #{idx + 1}</p>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem' }}>
                                         <Field label="Name" value={m.name} onChange={v => {
                                             const nt = [...currentProject.team]; nt[idx].name = v; setCurrentProject(p => ({ ...p, team: nt }));
@@ -2056,7 +1997,7 @@ const MyProjectView = ({ user }) => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                             <input type="file" accept=".ppt,.pptx" id="ppt-upload" style={{ display: 'none' }} onChange={e => handleFileUpload(e, 'ppt')} />
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <button onClick={() => document.getElementById('ppt-upload').click()} style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid #6366f1', background: currentProject.ppt ? '#eff6ff' : '#fff', color: '#6366f1', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <button onClick={() => document.getElementById('ppt-upload').click()} style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid var(--erp-accent)', background: currentProject.ppt ? '#eff6ff' : '#fff', color: 'var(--erp-accent)', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                     <i className={`fas ${currentProject.ppt ? 'fa-check-circle' : 'fa-file-powerpoint'}`} />
                                     {currentProject.ppt ? 'Change PPT' : 'Upload PPT'}
                                 </button>
@@ -2074,7 +2015,7 @@ const MyProjectView = ({ user }) => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                             <input type="file" accept="video/*" id="video-upload" style={{ display: 'none' }} onChange={e => handleFileUpload(e, 'video')} />
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                <button onClick={() => document.getElementById('video-upload').click()} style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid #6366f1', background: currentProject.video || currentProject.videoBlob ? '#eff6ff' : '#fff', color: '#6366f1', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <button onClick={() => document.getElementById('video-upload').click()} style={{ padding: '0.5rem 1rem', borderRadius: '0.5rem', border: '1px solid var(--erp-accent)', background: currentProject.video || currentProject.videoBlob ? '#eff6ff' : '#fff', color: 'var(--erp-accent)', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                     <i className={`fas ${currentProject.video || currentProject.videoBlob ? 'fa-check-circle' : 'fa-file-video'}`} />
                                     {currentProject.video || currentProject.videoBlob ? 'Change Video' : 'Upload Video'}
                                 </button>
@@ -2090,7 +2031,7 @@ const MyProjectView = ({ user }) => {
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <button onClick={handleSave} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 2rem', borderRadius: '0.75rem', background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'linear-gradient(135deg,#6366f1,#8b5cf6)', color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(99,102,241,0.3)', transition: 'all 0.3s ease' }}>
+                    <button onClick={handleSave} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 2rem', borderRadius: '0.75rem', background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'var(--erp-accent)', color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(10,22,40,0.22)', transition: 'all 0.3s ease' }}>
                         <i className={`fas ${saved ? 'fa-check-double' : 'fa-save'}`} />
                         {saved ? 'Project Saved!' : 'Save Project Details'}
                     </button>

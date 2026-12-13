@@ -8,16 +8,6 @@ import { downloadStudentProfilePdf } from '../utils/studentPdf';
 import logo from '../assets/nec-logo.jpeg';
 import './HodDashboard.css';
 
-const getStudentSection = async (studentEmail) => {
-    if (!studentEmail) return 'A';
-    try {
-        const stored = await db.getStudentExtra(studentEmail.toLowerCase());
-        return stored?.section || 'A';
-    } catch (e) {
-        return 'A';
-    }
-};
-
 const HodDashboard = () => {
     const { user, logout } = useAuth();
     const navigate = useNavigate();
@@ -32,13 +22,11 @@ const HodDashboard = () => {
     // Filter states
     const [statusFilter, setStatusFilter] = useState('all');
     const [typeFilter, setTypeFilter] = useState('all');
-    const [sectionFilter, setSectionFilter] = useState('all');
 
     const [studentRequests, setStudentRequests] = useState([]);
     const [facultyRequests, setFacultyRequests] = useState([]);
     const [facultyList, setFacultyList] = useState([]);
     const [departmentMembers, setDepartmentMembers] = useState({ students: [], faculty: [], department: null, counts: { students: 0, faculty: 0 } });
-    const [overdueProofs, setOverdueProofs] = useState([]);
     const [page, setPage] = useState(1);
     const pageSize = 20;
 
@@ -52,10 +40,9 @@ const HodDashboard = () => {
 
     const loadRequests = useCallback(async () => {
         try {
-            const [studentRes, facultyRes, overdue, faculty] = await Promise.all([
+            const [studentRes, facultyRes, faculty] = await Promise.all([
                 leaveService.getRequestsByRole('student'),
                 leaveService.getRequestsByRole('faculty'),
-                leaveService.getOverdueOdProofs(),
                 leaveService.getFacultyList(),
             ]);
             // Handle requests without requesterRole (backward compatibility)
@@ -63,7 +50,6 @@ const HodDashboard = () => {
             const normalizedFacultyRes = facultyRes.map(r => ({ ...r, requesterRole: r.requesterRole || 'faculty' }));
             setStudentRequests(normalizedStudentRes);
             setFacultyRequests(normalizedFacultyRes);
-            setOverdueProofs(overdue);
             setFacultyList(faculty);
         } catch (err) {
             console.error('Failed to load requests:', err);
@@ -84,7 +70,7 @@ const HodDashboard = () => {
     const loadListData = useCallback(async () => {
         try {
             if (listType === 'student') {
-                const params: any = {};
+                const params = {};
                 if (listYearFilter !== 'all') params.year = listYearFilter;
                 const data = await leaveService.getAllStudents(params);
                 if (data && data.success) {
@@ -200,7 +186,11 @@ const HodDashboard = () => {
 
     const handleAction = async (status) => {
         if (!selectedRequestId) return;
-        await leaveService.hodAction(selectedRequestId, status);
+        const result = await leaveService.hodAction(selectedRequestId, status, modalRemarks);
+        if (!result?.success) {
+            showNotification(result?.message || 'Failed to update the request.');
+            return;
+        }
         await loadRequests();
         closeModal();
     };
@@ -294,24 +284,20 @@ const HodDashboard = () => {
 
             {/* MAIN */}
             <div className="main">
-                <div className="topbar" style={{ height: '70px', padding: '0 2rem' }}>
+                <div className="topbar erp-hod-topbar">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <img src={logo} alt="NEC Logo" style={{ height: '45px' }} />
+                        <img src={logo} alt="NEC Logo" style={{ height: '42px', borderRadius: '6px' }} />
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
-                            <span style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--primary)', lineHeight: 1.1 }}>Nandha Engineering College</span>
-                            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--muted-fg)', letterSpacing: '0.05em' }}>HOD DASHBOARD</span>
+                            <span className="erp-hod-topbar__title">Nandha Engineering College</span>
+                            <span className="erp-hod-topbar__sub">HOD Dashboard</span>
                         </div>
                     </div>
                     <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <span style={{
-                            padding: '0.25rem 0.75rem', borderRadius: '0.5rem',
-                            background: '#f0fdf4', color: '#15803d', fontSize: '0.75rem',
-                            fontWeight: 600, border: '1px solid #bbf7d0',
-                        }}>
-                            <i className="fas fa-building" style={{ marginRight: '0.3rem' }}></i>
+                        <span className="erp-hod-topbar__dept">
+                            <i className="fas fa-building" style={{ marginRight: '0.35rem' }}></i>
                             {user?.department || 'No Department'}
                         </span>
-                        <span style={{ fontWeight: 600, color: 'var(--muted-fg)' }}>{user?.name || 'HOD'}</span>
+                        <span className="erp-hod-topbar__user">{user?.name || 'HOD'}</span>
                     </div>
                 </div>
                 <div className="content">
@@ -378,11 +364,11 @@ const HodDashboard = () => {
                     {/* ── DEPARTMENT MEMBERS ── */}
                     {activePage === 'dashboard' && departmentMembers.department && (
                         <div className="page active">
-                            <h1>Department Members — {departmentMembers.department}</h1>
+                            <h1>Department Members &middot; {departmentMembers.department.toUpperCase()}</h1>
                             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
                                 <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
                                     <h3 style={{ margin: '0 0 1rem', color: '#1e293b', fontSize: '1.125rem' }}>
-                                        <i className="fas fa-user-graduate" style={{ marginRight: '0.5rem', color: '#3b82f6' }}></i>
+                                        <i className="fas fa-user-graduate" style={{ marginRight: '0.5rem', color: '#1f4ed8' }}></i>
                                         Students ({departmentMembers.counts.students})
                                     </h3>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '0.75rem' }}>
@@ -391,8 +377,8 @@ const HodDashboard = () => {
                                                 <div key={s.email} style={{ background: '#f8fafc', borderRadius: '0.5rem', padding: '0.75rem', border: '1px solid #f1f5f9' }}>
                                                     <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b' }}>{s.name}</div>
                                                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.email}</div>
-                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.registerNo || '—'}</div>
-                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.year || '—'} Year</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.registerNo || '-'}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{s.year || '-'} Year</div>
                                                 </div>
                                             ))
                                         ) : (
@@ -411,7 +397,7 @@ const HodDashboard = () => {
                                                 <div key={f.email} style={{ background: '#f8fafc', borderRadius: '0.5rem', padding: '0.75rem', border: '1px solid #f1f5f9' }}>
                                                     <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b' }}>{f.name}</div>
                                                     <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{f.email}</div>
-                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{f.subject || '—'}</div>
+                                                    <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{f.subject || '-'}</div>
                                                 </div>
                                             ))
                                         ) : (
@@ -434,8 +420,8 @@ const HodDashboard = () => {
                                     style={{
                                         padding: '0.75rem 1.5rem', border: 'none', background: 'none',
                                         fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer',
-                                        color: activeTab === 'student' ? '#4f46e5' : '#64748b',
-                                        borderBottom: activeTab === 'student' ? '3px solid #4f46e5' : '3px solid transparent',
+                                        color: activeTab === 'student' ? '#1f4ed8' : '#64748b',
+                                        borderBottom: activeTab === 'student' ? '3px solid #1f4ed8' : '3px solid transparent',
                                         marginBottom: '-2px', transition: 'all 0.2s',
                                     }}
                                 >
@@ -447,8 +433,8 @@ const HodDashboard = () => {
                                     style={{
                                         padding: '0.75rem 1.5rem', border: 'none', background: 'none',
                                         fontSize: '0.95rem', fontWeight: 700, cursor: 'pointer',
-                                        color: activeTab === 'faculty' ? '#4f46e5' : '#64748b',
-                                        borderBottom: activeTab === 'faculty' ? '3px solid #4f46e5' : '3px solid transparent',
+                                        color: activeTab === 'faculty' ? '#1f4ed8' : '#64748b',
+                                        borderBottom: activeTab === 'faculty' ? '3px solid #1f4ed8' : '3px solid transparent',
                                         marginBottom: '-2px', transition: 'all 0.2s',
                                     }}
                                 >
@@ -462,7 +448,7 @@ const HodDashboard = () => {
                                 <div style={{ marginBottom: '1.5rem' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
                                         <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-                                            <i className="fas fa-users" style={{ marginRight: '0.5rem', color: '#4f46e5' }}></i>
+                                            <i className="fas fa-users" style={{ marginRight: '0.5rem', color: '#1f4ed8' }}></i>
                                             Faculty Members
                                         </h3>
                                         <span style={{
@@ -470,7 +456,7 @@ const HodDashboard = () => {
                                             padding: '0.25rem 0.75rem', borderRadius: '0.5rem',
                                             border: '1px solid #e2e8f0',
                                         }}>
-                                            <i className="fas fa-info-circle" style={{ marginRight: '0.25rem', color: '#4f46e5' }}></i>
+                                            <i className="fas fa-info-circle" style={{ marginRight: '0.25rem', color: '#1f4ed8' }}></i>
                                             Auto-shows {user?.department} faculty
                                         </span>
                                     </div>
@@ -488,7 +474,7 @@ const HodDashboard = () => {
                                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
                                                         <div style={{
                                                             width: '40px', height: '40px', borderRadius: '10px',
-                                                            background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                                                            background: 'var(--erp-accent)',
                                                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                             color: '#fff', fontWeight: 700, fontSize: '0.875rem', flexShrink: 0,
                                                         }}>
@@ -582,7 +568,7 @@ const HodDashboard = () => {
                                                         </td>
                                                         <td style={{ padding: '1rem', fontSize: '0.875rem', color: '#475569' }}>{req.type}</td>
                                                         <td style={{ padding: '1rem' }}>
-                                                            <span style={{ fontWeight: 700, color: '#6366f1', background: '#f5f3ff', padding: '2px 8px', borderRadius: '4px', fontSize: '0.75rem' }}>
+                                                            <span style={{ fontWeight: 700, color: '#1f4ed8', background: '#eef2fb', padding: '2px 8px', borderRadius: '4px', fontSize: '0.75rem' }}>
                                                                 {getDuration(req.fromDate, req.toDate)}
                                                             </span>
                                                         </td>
@@ -629,58 +615,6 @@ const HodDashboard = () => {
                         </div>
                     )}
 
-                </div>
-            </div>
-
-            {/* ── MODAL ── */}
-            {modalOpen && selectedRequest && (
-                <div className="modal-overlay" onClick={(e) => { if (e.target.className === 'modal-overlay') closeModal(); }}>
-                    <div className="modal">
-                        <h2>{selectedRequest.type} — {selectedRequest.studentName}</h2>
-                        <div className="modal-grid">
-                            <div><span className="label">Register No:</span> <strong>{selectedRequest.registerNo || '-'}</strong></div>
-                            <div><span className="label">Type:</span> <strong>{selectedRequest.type}</strong></div>
-                            <div><span className="label">From:</span> <strong>{formatDate(selectedRequest.fromDate)}</strong></div>
-                            <div><span className="label">To:</span> <strong>{formatDate(selectedRequest.toDate)}</strong></div>
-                            <div><span className="label">Duration:</span> <strong>{getDuration(selectedRequest.fromDate, selectedRequest.toDate)}</strong></div>
-                            <div><span className="label">Status:</span> <span className={`badge badge-${selectedRequest.status}`}>{selectedRequest.status}</span></div>
-                            <div style={{ gridColumn: '1 / -1' }}><span className="label">Reason:</span> <strong>{selectedRequest.reason || '-'}</strong></div>
-                            {selectedRequest.rejectionReason && (
-                                <div style={{ gridColumn: '1 / -1' }}>
-                                    <span className="label">Rejection Reason:</span>
-                                    <strong style={{ color: '#ef4444' }}>{selectedRequest.rejectionReason}</strong>
-                                </div>
-                            )}
-                            {selectedRequest.proctorEmail && (
-                                <div><span className="label">Proctor:</span> <strong>{selectedRequest.proctorEmail}</strong></div>
-                            )}
-                            {selectedRequest.classFacultyEmail && (
-                                <div><span className="label">Class Faculty:</span> <strong>{selectedRequest.classFacultyEmail}</strong></div>
-                            )}
-                        </div>
-
-                        {/* Approve / Reject actions - only for pending */}
-                        {selectedRequest.status === 'pending' && (
-                            <div className="modal-actions-area">
-                                <textarea
-                                    placeholder="Add remarks..."
-                                    value={modalRemarks}
-                                    onChange={(e) => setModalRemarks(e.target.value)}
-                                />
-                                <div className="modal-actions">
-                                    <button className="btn btn-reject" onClick={() => handleAction('rejected')}>✕ Reject</button>
-                                    <button className="btn btn-approve" onClick={() => handleAction('approved')}>✓ Approve</button>
-                                </div>
-                            </div>
-                        )}
-
-                        <div className="modal-actions" style={{ marginTop: '16px' }}>
-                            <button className="btn btn-ghost" onClick={closeModal} style={{ marginLeft: 'auto' }}>Close</button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
             {/* ── LIST PAGE ── */}
             {activePage === 'list' && (
                 <div className="page active">
@@ -688,7 +622,7 @@ const HodDashboard = () => {
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem', paddingBottom: '1rem', borderBottom: '1px solid #f1f5f9' }}>
                         <div>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
-                                <i className="fas fa-list" style={{ fontSize: '1.5rem', color: '#4f46e5' }}></i>
+                                <i className="fas fa-list" style={{ fontSize: '1.5rem', color: '#1f4ed8' }}></i>
                                 <h1 style={{ margin: 0, color: '#1e293b', fontSize: '1.5rem', fontWeight: 700 }}>
                                     {listType === 'student' ? 'Student List' : 'Faculty List'}
                                 </h1>
@@ -715,8 +649,8 @@ const HodDashboard = () => {
                                 onChange={(e) => { setListType(e.target.value); setSelectedUser(null); }}
                                 style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', color: '#334155', cursor: 'pointer', outline: 'none' }}
                             >
-                                <option value="student">🎓 Students</option>
-                                <option value="faculty">👨‍🏫 Faculty</option>
+                                <option value="student">Students</option>
+                                <option value="faculty">Faculty</option>
                             </select>
                         </div>
                         {listType === 'student' && (
@@ -727,7 +661,7 @@ const HodDashboard = () => {
                                     onChange={(e) => setListYearFilter(e.target.value)}
                                     style={{ width: '100%', padding: '0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.875rem', color: '#334155', cursor: 'pointer', outline: 'none' }}
                                 >
-                                    <option value="all">📅 All Years</option>
+                                    <option value="all">All Years</option>
                                     <option value="1">1st Year</option>
                                     <option value="2">2nd Year</option>
                                     <option value="3">3rd Year</option>
@@ -743,7 +677,7 @@ const HodDashboard = () => {
                             {(listType === 'student' ? studentList : facultyListAll).length === 0 ? (
                                 <div style={{ textAlign: 'center', padding: '4rem 2rem', color: '#94a3b8' }}>
                                     <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>
-                                        {listType === 'student' ? '🎓' : '👨‍🏫'}
+                                        {listType === 'student' ? <i className="fas fa-user-graduate" /> : <i className="fas fa-chalkboard-teacher" />}
                                     </div>
                                     <h3 style={{ margin: '0 0 0.5rem', color: '#334155', fontSize: '1.125rem', fontWeight: 600 }}>
                                         No {listType === 'student' ? 'students' : 'faculty'} found
@@ -776,14 +710,14 @@ const HodDashboard = () => {
                                                             <td style={{ padding: '1rem 0.75rem', color: '#334155', fontSize: '0.8125rem', fontWeight: 500 }}>{user.registerNo || '-'}</td>
                                                             <td style={{ padding: '1rem 0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{user.department || '-'}</td>
                                                             <td style={{ padding: '1rem' }}>
-                                                                <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', background: '#e0e7ff', color: '#4f46e5', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600 }}>
+                                                                <span style={{ display: 'inline-block', padding: '0.2rem 0.6rem', background: '#e0e7ff', color: '#1f4ed8', borderRadius: '999px', fontSize: '0.75rem', fontWeight: 600 }}>
                                                                     {getYearLabel(user.year) || '-'}
                                                                 </span>
                                                             </td>
                                                             <td style={{ padding: '1rem' }}>
                                                                 <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} style={{
                                                                     display: 'flex', alignItems: 'center', gap: '0.4rem',
-                                                                    padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff',
+                                                                    padding: '0.4rem 0.8rem', background: '#1f4ed8', color: '#fff',
                                                                     border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
                                                                 }}>
                                                                     <i className="fas fa-eye" style={{ fontSize: '0.75rem' }}></i> View
@@ -799,7 +733,7 @@ const HodDashboard = () => {
                                                             <td style={{ padding: '1rem' }}>
                                                                 <button onClick={(e) => { e.stopPropagation(); openUserDetail(user); }} style={{
                                                                     display: 'flex', alignItems: 'center', gap: '0.4rem',
-                                                                    padding: '0.4rem 0.8rem', background: '#4f46e5', color: '#fff',
+                                                                    padding: '0.4rem 0.8rem', background: '#1f4ed8', color: '#fff',
                                                                     border: 'none', borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer',
                                                                 }}>
                                                                     <i className="fas fa-eye" style={{ fontSize: '0.75rem' }}></i> View
@@ -817,21 +751,143 @@ const HodDashboard = () => {
                     </div>
                 </div>
             )}
+                </div>
+            </div>
+
+            {/* ── MODAL ── */}
+            {modalOpen && selectedRequest && (
+                <div className="modal-overlay" onClick={(e) => { if (e.target.className === 'modal-overlay') closeModal(); }}>
+                    <div className="modal" data-lenis-prevent>
+                        <h2>{selectedRequest.type} &middot; {selectedRequest.studentName}</h2>
+                        <div className="modal-grid">
+                            <div><span className="label">Register No:</span> <strong>{selectedRequest.registerNo || '-'}</strong></div>
+                            <div><span className="label">Type:</span> <strong>{selectedRequest.type}</strong></div>
+                            <div><span className="label">From:</span> <strong>{formatDate(selectedRequest.fromDate)}</strong></div>
+                            <div><span className="label">To:</span> <strong>{formatDate(selectedRequest.toDate)}</strong></div>
+                            <div><span className="label">Duration:</span> <strong>{getDuration(selectedRequest.fromDate, selectedRequest.toDate)}</strong></div>
+                            <div><span className="label">Status:</span> <span className={`badge badge-${selectedRequest.status}`}>{selectedRequest.status}</span></div>
+                            <div style={{ gridColumn: '1 / -1' }}><span className="label">Reason:</span> <strong>{selectedRequest.reason || '-'}</strong></div>
+                            {selectedRequest.rejectionReason && (
+                                <div style={{ gridColumn: '1 / -1' }}>
+                                    <span className="label">Rejection Reason:</span>
+                                    <strong style={{ color: '#ef4444' }}>{selectedRequest.rejectionReason}</strong>
+                                </div>
+                            )}
+                            {selectedRequest.proctorEmail && (
+                                <div><span className="label">Proctor:</span> <strong>{selectedRequest.proctorEmail}</strong></div>
+                            )}
+                            {selectedRequest.classFacultyEmail && (
+                                <div><span className="label">Class Faculty:</span> <strong>{selectedRequest.classFacultyEmail}</strong></div>
+                            )}
+                        </div>
+
+                        {/* R&D submission details */}
+                        {(() => {
+                            const rows = [
+                                ['Journal', selectedRequest.journalName],
+                                ['ISSN', selectedRequest.issn],
+                                ['Indexed in', Array.isArray(selectedRequest.indexedIn) ? selectedRequest.indexedIn.join(', ') : selectedRequest.indexedIn],
+                                ['Impact factor', selectedRequest.impactFactor],
+                                ['Volume / Issue / Year', selectedRequest.volumeIssueYear],
+                                ['DOI', selectedRequest.doi],
+                                ['Conference', selectedRequest.conferenceName],
+                                ['Organized by', selectedRequest.organizedBy],
+                                ['Venue', selectedRequest.venue],
+                                ['Conference date', selectedRequest.conferenceDate],
+                                ['ISBN', selectedRequest.isbn],
+                                ['Patent title', selectedRequest.patentTitle],
+                                ['Application no.', selectedRequest.applicationNo],
+                                ['Filing date', selectedRequest.filingDate],
+                                ['Patent status', selectedRequest.patentStatus],
+                                ['Funding agency', selectedRequest.fundingAgency],
+                                ['Sanctioned amount', selectedRequest.sanctionedAmount],
+                                ['Duration', selectedRequest.duration],
+                            ].filter(([, value]) => value !== undefined && value !== null && value !== '');
+
+                            if (!selectedRequest.activityType && rows.length === 0) return null;
+
+                            return (
+                                <div style={{ marginTop: '1.25rem' }}>
+                                    <p style={{ margin: '0 0 0.5rem', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>R&amp;D Details</p>
+                                    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
+                                        {selectedRequest.activityType && (
+                                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.2rem 0', fontSize: '0.875rem' }}>
+                                                <span style={{ color: '#64748b' }}>Activity</span>
+                                                <strong style={{ color: '#1e293b', textTransform: 'capitalize', textAlign: 'right' }}>{selectedRequest.activityType}</strong>
+                                            </div>
+                                        )}
+                                        {rows.map(([label, value]) => (
+                                            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.2rem 0', fontSize: '0.875rem' }}>
+                                                <span style={{ color: '#64748b' }}>{label}</span>
+                                                <strong style={{ color: '#1e293b', textAlign: 'right' }}>{value}</strong>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+                        {/* Attachments */}
+                        {(selectedRequest.orderCopy || selectedRequest.document) && (
+                            <div style={{ marginTop: '1.25rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+                                {selectedRequest.orderCopy && (
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost"
+                                        onClick={() => db.openUpload(selectedRequest.orderCopy).catch(() => alert('Unable to open the order copy.'))}
+                                    >
+                                        <i className="fas fa-paperclip" /> {selectedRequest.orderCopyName || 'View order copy'}
+                                    </button>
+                                )}
+                                {selectedRequest.document && (
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost"
+                                        onClick={() => db.openUpload(selectedRequest.document).catch(() => alert('Unable to open the document.'))}
+                                    >
+                                        <i className="fas fa-file-pdf" /> {selectedRequest.documentName || 'View document'}
+                                    </button>
+                                )}
+                            </div>
+                        )}
+
+                        {/* Approve / Reject actions - only for pending */}
+                        {selectedRequest.status === 'pending' && (
+                            <div className="modal-actions-area">
+                                <textarea
+                                    placeholder="Add remarks..."
+                                    value={modalRemarks}
+                                    onChange={(e) => setModalRemarks(e.target.value)}
+                                />
+                                <div className="modal-actions">
+                                    <button className="btn btn-reject" onClick={() => handleAction('rejected')}><i className="fas fa-times" /> Reject</button>
+                                    <button className="btn btn-approve" onClick={() => handleAction('approved')}><i className="fas fa-check" /> Approve</button>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="modal-actions" style={{ marginTop: '16px' }}>
+                            <button className="btn btn-ghost" onClick={closeModal} style={{ marginLeft: 'auto' }}>Close</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
 
             {/* ── USER DETAIL MODAL ── */}
             {showDetailModal && selectedUser && (
                 <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 500, backdropFilter: 'blur(8px)', animation: 'fadeIn 0.3s ease' }} onClick={closeUserDetail}>
-                    <div className="modal" style={{ background: '#fff', borderRadius: '1.25rem', width: '90%', maxWidth: '600px', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', animation: 'slideUp 0.3s ease' }} onClick={e => e.stopPropagation()}>
+                    <div className="modal" data-lenis-prevent style={{ background: '#fff', borderRadius: '1.25rem', width: '90%', maxWidth: '600px', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', animation: 'slideUp 0.3s ease' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <i className={listType === 'student' ? 'fas fa-user-graduate' : 'fas fa-chalkboard-teacher'} style={{ fontSize: '1.25rem', color: listType === 'student' ? '#3b82f6' : '#10b981' }}></i>
+                                <i className={listType === 'student' ? 'fas fa-user-graduate' : 'fas fa-chalkboard-teacher'} style={{ fontSize: '1.25rem', color: listType === 'student' ? '#1f4ed8' : '#10b981' }}></i>
                                 <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem', fontWeight: 700 }}>
                                     {listType === 'student' ? 'Student Details' : 'Faculty Details'}
                                 </h2>
                             </div>
                             <button onClick={closeUserDetail} style={{
                                 width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '1rem',
-                            }}>✕</button>
+                            }}>×</button>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem' }}>
                             <div>
@@ -901,3 +957,4 @@ const HodDashboard = () => {
 };
 
 export default HodDashboard;
+

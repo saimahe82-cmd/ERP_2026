@@ -1,11 +1,31 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
-import { useAuth } from '../context/AuthContext';
 import rndService from '../services/rndService';
+import db from '../services/api';
+
+const detailRows = (item) => [
+    ['Journal', item.journalName],
+    ['ISSN', item.issn],
+    ['Indexed in', Array.isArray(item.indexedIn) ? item.indexedIn.join(', ') : item.indexedIn],
+    ['Impact factor', item.impactFactor],
+    ['Volume / Issue / Year', item.volumeIssueYear],
+    ['DOI', item.doi],
+    ['Conference', item.conferenceName],
+    ['Organized by', item.organizedBy],
+    ['Venue', item.venue],
+    ['Conference date', item.conferenceDate],
+    ['ISBN', item.isbn],
+    ['Patent title', item.patentTitle],
+    ['Application no.', item.applicationNo],
+    ['Filing date', item.filingDate],
+    ['Patent status', item.patentStatus],
+    ['Funding agency', item.fundingAgency],
+    ['Sanctioned amount', item.sanctionedAmount],
+    ['Duration', item.duration],
+].filter(([, value]) => value !== undefined && value !== null && value !== '');
 
 const FacultyAchievements = () => {
-    const { user } = useAuth();
     const navigate = useNavigate();
     const [achievements, setAchievements] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -159,6 +179,17 @@ const FacultyAchievements = () => {
                                 <h3 style={{ margin: '0 0 0.5rem', color: '#1e293b', lineHeight: 1.4 }}>{item.title}</h3>
                                 <p style={{ fontSize: '0.875rem', color: '#64748b', margin: '0 0 1rem' }}>{item.domain}</p>
 
+                                {detailRows(item).length > 0 && (
+                                    <div style={{ background: '#f8fafc', border: '1px solid #f1f5f9', borderRadius: '0.75rem', padding: '0.75rem 0.875rem', marginBottom: '1rem' }}>
+                                        {detailRows(item).map(([label, value]) => (
+                                            <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: '0.75rem', padding: '0.15rem 0' }}>
+                                                <span style={{ color: '#94a3b8' }}>{label}</span>
+                                                <span style={{ fontWeight: 600, color: '#475569', textAlign: 'right' }}>{value}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+
                                 <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '1rem', marginTop: '1rem' }}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem' }}>
                                         <span style={{ color: '#94a3b8' }}>Activity Type</span>
@@ -170,6 +201,15 @@ const FacultyAchievements = () => {
                                             {new Date(item.appliedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                                         </span>
                                     </div>
+                                    {item.document && (
+                                        <button
+                                            type="button"
+                                            onClick={() => db.openUpload(item.document).catch(() => alert('Unable to open the document.'))}
+                                            style={{ marginTop: '0.75rem', width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', color: '#475569', fontSize: '0.75rem', fontWeight: 700, cursor: 'pointer' }}
+                                        >
+                                            <i className="fas fa-file-pdf" /> {item.documentName || 'View attached PDF'}
+                                        </button>
+                                    )}
                                 </div>
                             </div>
                         ))}

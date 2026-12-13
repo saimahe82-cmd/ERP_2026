@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import useAutoRefresh from '../hooks/useAutoRefresh';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
@@ -28,18 +28,9 @@ const AdminDashboard = () => {
     const navigate = useNavigate();
 
     // Check admin auth on mount
-    useEffect(() => {
-        // AdminRoute already checked the token; here we only make sure the
-        // session is real before loading data.
-        const token = localStorage.getItem('admin_token');
-        if (!token) {
-            navigate('/admin');
-            return;
-        }
-        loadData();
-    }, [navigate]);
+    // (defined after loadData so the callback is in scope for the dependency list)
 
-    const apiFetch = async (endpoint, options = {}) => {
+    const apiFetch = useCallback(async (endpoint, options = {}) => {
         const token = localStorage.getItem('admin_token');
         const res = await fetch(`${API_BASE_URL}${endpoint}`, {
             ...options,
@@ -67,11 +58,11 @@ const AdminDashboard = () => {
             throw new Error(data.message || `Request failed (${res.status})`);
         }
         return data;
-    };
+    }, [navigate]);
 
     // `silent` keeps existing data on screen while refreshing: no spinner,
     // no flicker. It is used by the auto-refresh timer and after mutations.
-    const loadData = async (silent = false) => {
+    const loadData = useCallback(async (silent = false) => {
         if (!localStorage.getItem('admin_token')) return;
         try {
             if (!silent) setLoading(true);
@@ -90,7 +81,19 @@ const AdminDashboard = () => {
         } finally {
             if (!silent) setLoading(false);
         }
-    };
+    }, [apiFetch]);
+
+    // Check admin auth on mount
+    useEffect(() => {
+        // AdminRoute already checked the token; here we only make sure the
+        // session is real before loading data.
+        const token = localStorage.getItem('admin_token');
+        if (!token) {
+            navigate('/admin');
+            return;
+        }
+        loadData();
+    }, [navigate, loadData]);
 
     // Keep stats and the user list current without a page refresh: poll every
     // 15s, and immediately refetch when the tab is refocused or made visible.
@@ -211,6 +214,13 @@ const AdminDashboard = () => {
             const res = await fetch(`${API_BASE_URL}/admin/export`, {
                 headers: { Authorization: `Bearer ${token}` },
             });
+            // Without this check an expired session downloads the JSON error
+            // body as a .csv file instead of telling the admin to sign in again.
+            if (!res.ok) {
+                let message = 'Failed to export data.';
+                try { message = (await res.json()).message || message; } catch { /* non-JSON error body */ }
+                throw new Error(message);
+            }
             const blob = await res.blob();
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -247,253 +257,255 @@ const AdminDashboard = () => {
     const byDept = stats?.byDepartment || [];
 
     return (
-        <div style={{ fontFamily: 'system-ui, -apple-system, sans-serif', maxWidth: '1400px', margin: '0 auto', padding: '2rem' }}>
-            {/* Database Source Indicator */}
-            <div style={{
-                background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '0.75rem',
-                padding: '0.75rem 1rem', marginBottom: '1.5rem', display: 'flex',
-                alignItems: 'center', gap: '0.75rem',
-            }}>
-                <i className="fas fa-database" style={{ color: '#15803d', fontSize: '1.25rem' }}></i>
-                <div>
-                    <div style={{ fontWeight: 700, color: '#166534', fontSize: '0.875rem' }}>
-                        Online Database Connected
-                    </div>
-                    <div style={{ color: '#166534', fontSize: '0.75rem' }}>
-                        All user records are stored in MongoDB Atlas (online database).
-                    </div>
-                </div>
+        <div className="erp-admin">
+            {/* Database connection indicator */}
+            <div className="erp-db-strip">
+                <span className="erp-db-strip__dot" aria-hidden="true" />
+                <span>
+                    <strong>Database connected</strong> · the ERP API is serving records from the
+                    local MongoDB deployment on this machine.
+                </span>
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+            <div className="erp-admin__head">
                 <div>
-                    <h1 style={{ margin: 0, color: '#1e293b' }}>Admin Panel</h1>
-                    <p style={{ color: '#64748b', margin: '0.25rem 0 0' }}>
-                        Manage students, faculty, and HOD accounts
-                        <span style={{ display: 'block', fontSize: '0.78rem', marginTop: '0.3rem' }}>
-                            <i className="fas fa-sync-alt" style={{ marginRight: '0.35rem' }}></i>
-                            Auto-updates every 15s{lastUpdated ? ` · last synced ${lastUpdated.toLocaleTimeString()}` : ''}
-                        </span>
+                    <span className="erp-eyebrow">Institution administration</span>
+                    <h1 className="erp-admin__title">Admin panel</h1>
+                    <p className="erp-admin__sub">
+                        Manage student, faculty and HOD accounts across every department.
                     </p>
                 </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button onClick={handleExport} style={{
-                        padding: '0.6rem 1rem', background: '#10b981', color: '#fff',
-                        border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer',
-                    }}>
-                        <i className="fas fa-download"></i> Export CSV
+                <div className="erp-admin__actions">
+                    <span className="erp-chip">
+                        <i className="fas fa-rotate" aria-hidden="true" /> Auto-refresh 15s
+                        {lastUpdated ? ` · ${lastUpdated.toLocaleTimeString()}` : ''}
+                    </span>
+                    <button type="button" className="erp-btn erp-btn--primary" onClick={handleExport}>
+                        <i className="fas fa-download" aria-hidden="true" /> Export CSV
                     </button>
-                    <button onClick={logout} style={{
-                        padding: '0.6rem 1rem', background: '#ef4444', color: '#fff',
-                        border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer',
-                    }}>
-                        <i className="fas fa-sign-out-alt"></i> Logout
+                    <button type="button" className="erp-btn erp-btn--danger" onClick={logout}>
+                        <i className="fas fa-arrow-right-from-bracket" aria-hidden="true" /> Sign out
                     </button>
                 </div>
             </div>
 
             {error && (
-                <div style={{
-                    background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)',
-                    color: '#ef4444', padding: '0.75rem 1rem', borderRadius: '0.5rem',
-                    marginBottom: '1.5rem', fontSize: '0.875rem',
-                }}>
-                    <i className="fas fa-exclamation-circle"></i> {error}
+                <div className="erp-alert erp-alert--error">
+                    <i className="fas fa-circle-exclamation" aria-hidden="true" />
+                    <span>{error}</span>
                 </div>
             )}
 
-            {/* Stats Cards */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '2rem' }}>
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
-                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>Students</h3>
-                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#3b82f6' }}>{byRole.student || 0}</p>
-                </div>
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
-                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>Faculty</h3>
-                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#10b981' }}>{byRole.faculty || 0}</p>
-                </div>
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
-                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>HOD</h3>
-                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#f59e0b' }}>{byRole.hod || 0}</p>
-                </div>
-                <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
-                    <h3 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.875rem', textTransform: 'uppercase' }}>Total Users</h3>
-                    <p style={{ margin: 0, fontSize: '2rem', fontWeight: '700', color: '#6366f1' }}>{stats?.total || 0}</p>
-                </div>
+            {/* Role KPIs */}
+            <div className="erp-kpi-grid">
+                {[
+                    { label: 'Students', value: byRole.student || 0, foot: 'Student accounts', icon: 'fa-user-graduate', tone: 'blue' },
+                    { label: 'Faculty', value: byRole.faculty || 0, foot: 'Teaching staff', icon: 'fa-chalkboard-user', tone: 'green' },
+                    { label: 'HOD', value: byRole.hod || 0, foot: 'Department heads', icon: 'fa-user-tie', tone: 'amber' },
+                    { label: 'Total users', value: stats?.total || 0, foot: 'All active accounts', icon: 'fa-users', tone: 'red' },
+                ].map((kpi) => (
+                    <div className="erp-stat" key={kpi.label}>
+                        <div className="erp-stat__top">
+                            <span className="erp-stat__label">{kpi.label}</span>
+                            <span className={`erp-stat__icon erp-stat__icon--${kpi.tone}`}>
+                                <i className={`fas ${kpi.icon}`} aria-hidden="true" />
+                            </span>
+                        </div>
+                        <div className="erp-stat__value">{kpi.value}</div>
+                        <div className="erp-stat__foot">{kpi.foot}</div>
+                    </div>
+                ))}
             </div>
 
-            {/* Department Breakdown */}
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem', marginBottom: '2rem' }}>
-                <h2 style={{ margin: '0 0 1rem', color: '#1e293b', fontSize: '1.125rem' }}>Users by Department</h2>
-                <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-                        <thead>
-                            <tr style={{ textAlign: 'left', borderBottom: '2px solid #e2e8f0' }}>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Department</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Total</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Students</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Faculty</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>HOD</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>OD Checker</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {byDept.map((dept) => (
-                                <tr key={dept._id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept._id || 'Unassigned'}</td>
-                                    <td style={{ padding: '0.75rem', color: '#334155', fontWeight: '600' }}>{dept.total}</td>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.students}</td>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.faculty}</td>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.hod}</td>
-                                    <td style={{ padding: '0.75rem', color: '#334155' }}>{dept.od_checker}</td>
+            {/* Department breakdown */}
+            <section className="erp-admin-card" aria-labelledby="dept-title">
+                <div className="erp-admin-card__head">
+                    <h2 className="erp-admin-card__title" id="dept-title">Users by department</h2>
+                    <span className="erp-badge erp-badge--info">
+                        {byDept.length} {byDept.length === 1 ? 'department' : 'departments'}
+                    </span>
+                </div>
+                <div className="erp-admin-card__body erp-admin-card__body--flush">
+                    <div className="erp-table-wrap">
+                        <table className="erp-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Department</th>
+                                    <th scope="col">Total</th>
+                                    <th scope="col">Students</th>
+                                    <th scope="col">Faculty</th>
+                                    <th scope="col">HOD</th>
+                                    <th scope="col">OD checker</th>
                                 </tr>
-                            ))}
-                            {byDept.length === 0 && (
-                                <tr><td colSpan="6" style={{ padding: '1rem', color: '#64748b', textAlign: 'center' }}>No department data</td></tr>
-                            )}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {byDept.map((dept) => (
+                                    <tr key={dept._id}>
+                                        <td><strong>{dept._id || 'Unassigned'}</strong></td>
+                                        <td className="erp-num">{dept.total}</td>
+                                        <td className="erp-num">{dept.students}</td>
+                                        <td className="erp-num">{dept.faculty}</td>
+                                        <td className="erp-num">{dept.hod}</td>
+                                        <td className="erp-num">{dept.od_checker}</td>
+                                    </tr>
+                                ))}
+                                {byDept.length === 0 && (
+                                    <tr>
+                                        <td colSpan="6">
+                                            <div className="erp-empty">
+                                                <i className="fas fa-building-columns" aria-hidden="true" />
+                                                No department data yet
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
+            </section>
 
-            {/* Add User Form */}
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem', marginBottom: '2rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                    <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.125rem' }}>Add New User</h2>
-                    <button onClick={() => setShowAddForm(!showAddForm)} style={{
-                        padding: '0.5rem 1rem', background: '#6366f1', color: '#fff',
-                        border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer', fontSize: '0.875rem',
-                    }}>
-                        {showAddForm ? 'Hide Form' : 'Add User'}
+            {/* Add user */}
+            <section className="erp-admin-card" aria-labelledby="add-user-title">
+                <div className="erp-admin-card__head">
+                    <h2 className="erp-admin-card__title" id="add-user-title">Add a new user</h2>
+                    <button
+                        type="button"
+                        className={`erp-btn ${showAddForm ? 'erp-btn--ghost' : 'erp-btn--accent'}`}
+                        onClick={() => setShowAddForm(!showAddForm)}
+                    >
+                        {showAddForm ? 'Hide form' : <><i className="fas fa-plus" aria-hidden="true" /> Add user</>}
                     </button>
                 </div>
                 {showAddForm && (
-                    <form onSubmit={handleAddUser} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Full Name</label>
-                            <input name="name" required style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
-                        </div>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Email</label>
-                            <input name="email" type="email" required style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
-                        </div>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Password</label>
-                            <input name="password" type="password" required style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }} />
-                        </div>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Role</label>
-                            <select name="role" style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }}>
-                                <option value="student">Student</option>
-                                <option value="faculty">Faculty</option>
-                                <option value="hod">HOD</option>
-                                <option value="od_checker">OD Checker</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style={{ display: 'block', marginBottom: '0.25rem', fontSize: '0.875rem', fontWeight: '600', color: '#334155' }}>Department</label>
-                            <select name="department" defaultValue="" style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem' }}>
-                                <option value="">Select department</option>
-                                {DEPARTMENTS.map((dept) => (
-                                    <option key={dept.code} value={dept.code}>{dept.label}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div style={{ gridColumn: '1 / -1' }}>
-                            <button type="submit" style={{
-                                padding: '0.6rem 1.2rem', background: '#10b981', color: '#fff',
-                                border: 'none', borderRadius: '0.5rem', fontWeight: '600', cursor: 'pointer',
-                            }}>
-                                Create User
-                            </button>
-                        </div>
-                    </form>
+                    <div className="erp-admin-card__body">
+                        <form onSubmit={handleAddUser} className="erp-form-grid">
+                            <div className="erp-field">
+                                <label className="erp-label" htmlFor="admin-name">Full name</label>
+                                <input className="erp-input" id="admin-name" name="name" required />
+                            </div>
+                            <div className="erp-field">
+                                <label className="erp-label" htmlFor="admin-email">Email</label>
+                                <input className="erp-input" id="admin-email" name="email" type="email" required />
+                            </div>
+                            <div className="erp-field">
+                                <label className="erp-label" htmlFor="admin-password">Password</label>
+                                <input className="erp-input" id="admin-password" name="password" type="password" required />
+                            </div>
+                            <div className="erp-field">
+                                <label className="erp-label" htmlFor="admin-role">Role</label>
+                                <select className="erp-select" id="admin-role" name="role" defaultValue="student">
+                                    <option value="student">Student</option>
+                                    <option value="faculty">Faculty</option>
+                                    <option value="hod">HOD</option>
+                                    <option value="od_checker">OD Checker</option>
+                                </select>
+                            </div>
+                            <div className="erp-field">
+                                <label className="erp-label" htmlFor="admin-department">Department</label>
+                                <select className="erp-select" id="admin-department" name="department" defaultValue="">
+                                    <option value="">Select department</option>
+                                    {DEPARTMENTS.map((dept) => (
+                                        <option key={dept.code} value={dept.code}>{dept.label}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="erp-field" style={{ alignSelf: 'end' }}>
+                                <button type="submit" className="erp-btn erp-btn--primary">
+                                    <i className="fas fa-user-plus" aria-hidden="true" /> Create user
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 )}
-            </div>
+            </section>
 
-            {/* User List */}
-            <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1.5rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                    <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.125rem' }}>All Users</h2>
+            {/* User list */}
+            <section className="erp-admin-card" aria-labelledby="users-title">
+                <div className="erp-admin-card__head">
+                    <h2 className="erp-admin-card__title" id="users-title">
+                        All users <span className="erp-muted erp-tiny" style={{ fontWeight: 500 }}>· {users.length}</span>
+                    </h2>
                     {selectedUsers.size > 0 && (
-                        <div style={{
-                            display: 'flex', alignItems: 'center', gap: '0.5rem',
-                            background: '#fef3c7', border: '1px solid #fde68a', borderRadius: '0.5rem',
-                            padding: '0.5rem 1rem',
-                        }}>
-                            <span style={{ color: '#92400e', fontWeight: 600, fontSize: '0.875rem' }}>
-                                {selectedUsers.size} user(s) selected
-                            </span>
-                            <button onClick={handleRemoveSelected} style={{
-                                background: '#ef4444', color: '#fff', border: 'none',
-                                padding: '0.4rem 0.8rem', borderRadius: '0.375rem', fontSize: '0.75rem',
-                                fontWeight: 600, cursor: 'pointer',
-                            }}>
-                                Remove Selected
+                        <div className="erp-selection-bar">
+                            <span>{selectedUsers.size} selected</span>
+                            <button type="button" className="erp-btn erp-btn--danger erp-btn--sm" onClick={handleRemoveSelected}>
+                                <i className="fas fa-trash-can" aria-hidden="true" /> Remove selected
                             </button>
                         </div>
                     )}
                 </div>
-                <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
-                        <thead>
-                            <tr style={{ textAlign: 'left', borderBottom: '2px solid #e2e8f0' }}>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600', width: '40px' }}>
-                                    <input
-                                        type="checkbox"
-                                        checked={isAllSelected}
-                                        onChange={toggleSelectAll}
-                                        style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                                    />
-                                </th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Name</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Email</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Role</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Department</th>
-                                <th style={{ padding: '0.75rem', color: '#64748b', fontWeight: '600' }}>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {users.map((user) => {
-                                const id = String(user.id || user._id);
-                                const isSelected = selectedUsers.has(id);
-                                return (
-                                    <tr key={id} style={{ borderBottom: '1px solid #f1f5f9', background: isSelected ? '#fef3c7' : 'transparent' }}>
-                                        <td style={{ padding: '0.75rem' }}>
-                                            <input
-                                                type="checkbox"
-                                                checked={isSelected}
-                                                onChange={() => toggleSelect(id)}
-                                                style={{ width: '18px', height: '18px', cursor: 'pointer' }}
-                                            />
-                                        </td>
-                                        <td style={{ padding: '0.75rem', color: '#334155', fontWeight: isSelected ? 700 : 500 }}>{user.name}</td>
-                                        <td style={{ padding: '0.75rem', color: '#334155' }}>{user.email}</td>
-                                        <td style={{ padding: '0.75rem', color: '#334155' }}>
-                                            <span style={{ display: 'inline-block', padding: '0.125rem 0.5rem', background: '#e0e7ff', color: '#4f46e5', borderRadius: '0.25rem', fontSize: '0.75rem', fontWeight: '600' }}>
-                                                {user.role}
-                                            </span>
-                                        </td>
-                                        <td style={{ padding: '0.75rem', color: '#334155' }}>{user.department || '-'}</td>
-                                        <td style={{ padding: '0.75rem' }}>
-                                            <button onClick={() => handleDeleteUser(id, user.email)} style={{
-                                                background: '#ef4444', color: '#fff', border: 'none',
-                                                padding: '0.4rem 0.8rem', borderRadius: '0.375rem', fontSize: '0.75rem',
-                                                fontWeight: '600', cursor: 'pointer',
-                                            }}>
-                                                Remove
-                                            </button>
+                <div className="erp-admin-card__body erp-admin-card__body--flush">
+                    <div className="erp-table-wrap">
+                        <table className="erp-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col" style={{ width: '42px' }}>
+                                        <input
+                                            type="checkbox"
+                                            className="erp-check"
+                                            checked={isAllSelected}
+                                            onChange={toggleSelectAll}
+                                            aria-label="Select all users"
+                                        />
+                                    </th>
+                                    <th scope="col">Name</th>
+                                    <th scope="col">Email</th>
+                                    <th scope="col">Role</th>
+                                    <th scope="col">Department</th>
+                                    <th scope="col" style={{ textAlign: 'right' }}>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {users.map((user) => {
+                                    const id = String(user.id || user._id);
+                                    const isSelected = selectedUsers.has(id);
+                                    return (
+                                        <tr key={id} className={isSelected ? 'is-selected' : ''}>
+                                            <td>
+                                                <input
+                                                    type="checkbox"
+                                                    className="erp-check"
+                                                    checked={isSelected}
+                                                    onChange={() => toggleSelect(id)}
+                                                    aria-label={`Select ${user.name}`}
+                                                />
+                                            </td>
+                                            <td><strong>{user.name}</strong></td>
+                                            <td className="erp-muted">{user.email}</td>
+                                            <td>
+                                                <span className={`erp-role erp-role--${user.role}`}>
+                                                    {user.role === 'hod' ? 'HOD' : user.role === 'od_checker' ? 'OD checker' : user.role}
+                                                </span>
+                                            </td>
+                                            <td>{user.department || '—'}</td>
+                                            <td style={{ textAlign: 'right' }}>
+                                                <button
+                                                    type="button"
+                                                    className="erp-btn erp-btn--danger erp-btn--sm"
+                                                    onClick={() => handleDeleteUser(id, user.email)}
+                                                >
+                                                    Remove
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                                {users.length === 0 && (
+                                    <tr>
+                                        <td colSpan="6">
+                                            <div className="erp-empty">
+                                                <i className="fas fa-user-slash" aria-hidden="true" />
+                                                No users found
+                                            </div>
                                         </td>
                                     </tr>
-                                );
-                            })}
-                            {users.length === 0 && (
-                                <tr><td colSpan="6" style={{ padding: '1rem', color: '#64748b', textAlign: 'center' }}>No users found</td></tr>
-                            )}
-                        </tbody>
-                    </table>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
-            </div>
+            </section>
         </div>
     );
 };

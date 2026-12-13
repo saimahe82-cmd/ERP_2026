@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import PrivateRoute from './components/PrivateRoute';
 import AdminRoute from './components/AdminRoute';
+import SmoothScroll from './components/SmoothScroll';
 import Welcome from './pages/Welcome';
 import StaffSelection from './pages/StaffSelection';
 import FacultyLogin from './pages/FacultyLogin';
@@ -28,7 +29,8 @@ function App() {
     return (
         <AuthProvider>
             <Router>
-                <Routes>
+                <SmoothScroll>
+                    <Routes>
                     <Route path="/" element={<Welcome />} />
 
                     {/* Admin — separate login at /admin */}
@@ -116,6 +118,7 @@ function App() {
                         </PrivateRoute>
                     } />
                 </Routes>
+                </SmoothScroll>
             </Router>
         </AuthProvider>
     );

@@ -30,7 +30,13 @@ exports.getUsers = async (req, res) => {
 
 exports.getUserByEmail = async (req, res) => {
     try {
-        const user = await User.findOne({ email: req.params.email.toLowerCase() }).select(SAFE_USER_PROJECTION);
+        const targetEmail = req.params.email.toLowerCase();
+        // A student only ever needs their own profile. Without this check any
+        // signed-in student could enumerate the whole directory by email.
+        if (req.user.role === 'student' && targetEmail !== String(req.user.email || '').toLowerCase()) {
+            return res.status(403).json({ success: false, message: 'Access denied. You can only view your own profile.' });
+        }
+        const user = await User.findOne({ email: targetEmail }).select(SAFE_USER_PROJECTION);
         if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
         res.json({ success: true, user });
     } catch (err) {

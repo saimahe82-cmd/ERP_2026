@@ -1,13 +1,12 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useOutletContext } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
 
 const LeaveApplication = () => {
-    const { user, logout } = useAuth();
+    const { user } = useAuth();
     const navigate = useNavigate();
-    const { showProfile, setShowProfile } = useOutletContext();
     const [formData, setFormData] = useState({
         leaveType: 'sick',
         fromDate: '',
@@ -32,6 +31,7 @@ const LeaveApplication = () => {
             if (formData.leaveType !== 'others') {
                 const typeLabels = {
                     sick: 'Sick Leave',
+                    medical: 'Medical Leave',
                     personal: 'Personal Leave',
                     emergency: 'Emergency Leave'
                 };
@@ -127,7 +127,7 @@ const LeaveApplication = () => {
 
                 {formData.fromDate && formData.toDate && (
                     <div style={{ marginBottom: '1.5rem', padding: '1rem', background: '#f8fafc', borderRadius: '0.75rem', border: '1.5px dashed #e2e8f0', textAlign: 'center' }}>
-                        <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#6366f1' }}>
+                        <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--erp-accent)' }}>
                             <i className="fas fa-calendar-alt" style={{ marginRight: '0.5rem' }} />
                             Total Duration: {(() => {
                                 const diff = Math.ceil((new Date(formData.toDate) - new Date(formData.fromDate)) / (1000 * 60 * 60 * 24)) + 1;
@@ -161,7 +161,7 @@ const LeaveApplication = () => {
                 )}
                 <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', marginTop: '2.5rem', justifyContent: 'center' }}>
                     <button type="submit" style={{
-                        flex: '1', maxWidth: '200px', height: '48px', padding: '0', margin: '0', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                        flex: '1', maxWidth: '200px', height: '48px', padding: '0', margin: '0', background: 'var(--erp-accent)',
                         color: '#fff', border: 'none', borderRadius: '0.625rem', fontWeight: 700, cursor: 'pointer',
                         boxShadow: '0 4px 12px rgba(99,102,241,0.25)', transition: 'transform 0.2s', fontSize: '0.95rem',
                         display: 'flex', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box'

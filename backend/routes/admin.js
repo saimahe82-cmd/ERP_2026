@@ -4,6 +4,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const StudentExtra = require('../models/StudentExtra');
 const { adminLoginLimiter } = require('../utils/rateLimits');
 
 // Constant-time comparison, so response timing does not leak how much of the
@@ -345,8 +346,8 @@ router.get('/students/export', adminAuth, async (req, res) => {
         }
         // If no department specified and not HOD, return 403 (faculty must specify department, HOD gets their own)
 
-        const students = await User.find(query).select('-password -refreshToken -passwordResetToken -passwordResetExpires');
-        
+        let students = await User.find(query).select('-password -refreshToken -passwordResetToken -passwordResetExpires');
+
         // Access control for faculty: filter to only students assigned to them
         if (req.user.role === 'faculty') {
             const facultyEmail = req.user.email.toLowerCase();
@@ -358,9 +359,7 @@ router.get('/students/export', adminAuth, async (req, res) => {
             if (filtered.length === 0) {
                 return res.status(403).json({ success: false, message: 'No assigned students found.' });
             }
-            // Replace students with filtered list
-            // We need to re-query with the filtered emails, but for simplicity just return the filtered set
-            // Actually let's just proceed with a warning — in production we'd re-query
+            students = filtered;
         }
 
         // Fetch StudentExtra for each student

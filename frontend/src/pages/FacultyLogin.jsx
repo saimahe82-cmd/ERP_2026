@@ -83,6 +83,8 @@ const FacultyLogin = () => {
                             <input
                                 type="email"
                                 required
+                                name="email"
+                                autoComplete="username"
                                 placeholder="faculty@college.edu"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
@@ -95,6 +97,8 @@ const FacultyLogin = () => {
                                 <input
                                     type={showPassword ? "text" : "password"}
                                     required
+                                    name="password"
+                                    autoComplete="current-password"
                                     placeholder="••••••••"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}

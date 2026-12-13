@@ -177,7 +177,7 @@
 
 .stat-icon-purple {
     background: #faf5ff;
-    color: #6d28d9;
+    color: var(--erp-accent);
 }
 
 .stat-value {
@@ -542,7 +542,7 @@ td {
 }
 
 .sd-pdf-btn {
-    background: linear-gradient(135deg, #7c3aed, #a78bfa);
+    background: var(--erp-accent);
     color: #fff;
     border: none;
     border-radius: .5rem;
@@ -1127,7 +1127,7 @@ td {
     width: 40px;
     height: 40px;
     border: 4px solid #e2e8f0;
-    border-top-color: #4f46e5;
+    border-top-color: var(--erp-accent);
     border-radius: 50%;
     animation: spin 0.8s linear infinite;
 }
@@ -1181,4 +1181,210 @@ td {
 .btn-reject:hover {
     background: #fef2f2;
     border-color: #fca5a5;
+}
+
+/* ==========================================================================
+   ERP design-system integration - Swiss institutional skin
+   ========================================================================== */
+
+.bg-page {
+    background: var(--erp-canvas);
+    font-family: var(--erp-font);
+    color: var(--erp-ink);
+}
+
+.dashboard-main {
+    max-width: 1380px;
+    padding: 2rem 2.5rem 3rem;
+}
+
+.card {
+    border-radius: 10px;
+    border: 1px solid var(--erp-line);
+    box-shadow: var(--erp-shadow);
+}
+
+.faculty-card {
+    padding: 1.35rem 1.5rem;
+    margin-bottom: 1.25rem;
+    align-items: center;
+}
+
+.faculty-avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    background: var(--erp-ink);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    box-shadow: none;
+}
+
+.faculty-name {
+    font-size: 1.35rem;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    color: var(--erp-ink);
+}
+
+.faculty-meta {
+    font-size: 0.78rem;
+    color: var(--erp-muted);
+    gap: 0.45rem;
+}
+
+/* Six KPIs, balanced as 3 x 2 instead of 5 + 1 */
+.stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.stat-card {
+    padding: 1.15rem 1.25rem;
+    position: relative;
+    align-items: stretch;
+    transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--erp-shadow-lift);
+}
+
+.stat-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    margin-bottom: 0.85rem;
+    border: 1px solid transparent;
+}
+
+.stat-icon-blue {
+    background: var(--erp-accent-soft);
+    color: var(--erp-accent);
+    border-color: #d8e2fa;
+}
+
+.stat-icon-teal {
+    background: var(--erp-success-soft);
+    color: var(--erp-success);
+    border-color: #cfeae0;
+}
+
+.stat-icon-amber {
+    background: var(--erp-warn-soft);
+    color: var(--erp-warn);
+    border-color: #f4e4c6;
+}
+
+.stat-icon-purple {
+    background: #edf0f5;
+    color: var(--erp-ink);
+    border-color: #dfe4ec;
+}
+
+/* These two were previously unstyled, which left the icons black */
+.stat-icon-green {
+    background: var(--erp-success-soft);
+    color: var(--erp-success);
+    border-color: #cfeae0;
+}
+
+.stat-icon-red {
+    background: var(--erp-danger-soft);
+    color: var(--erp-danger);
+    border-color: #f6d6d2;
+}
+
+.stat-value {
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.045em;
+    color: var(--erp-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+    margin-top: 0.35rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--erp-muted-2);
+}
+
+/* Top navigation */
+.topnav.erp-faculty-topnav {
+    background: var(--erp-ink);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+}
+
+.erp-faculty-topnav .topnav-inner {
+    max-width: 1380px;
+    padding: 0 2.5rem;
+    height: 4.25rem;
+}
+
+.erp-faculty-topnav .brand-text {
+    color: #fff;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+}
+
+.erp-faculty-topnav .icon-btn {
+    border-radius: 8px;
+}
+
+.erp-faculty-topnav .nav-menu-btn:hover {
+    box-shadow: none !important;
+    transform: none;
+}
+
+.list-title h2 {
+    font-size: 0.9375rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    color: var(--erp-ink);
+}
+
+.list-header {
+    padding: 0;
+    border-bottom: 0;
+}
+
+.table-wrapper table thead th,
+th {
+    letter-spacing: 0.1em;
+}
+
+@media (max-width: 1180px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .dashboard-main {
+        padding: 1.5rem 1.25rem 2.5rem;
+    }
+
+    .erp-faculty-topnav .topnav-inner {
+        padding: 0 1.25rem;
+    }
+}
+
+@media (max-width: 700px) {
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .faculty-card {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
 }

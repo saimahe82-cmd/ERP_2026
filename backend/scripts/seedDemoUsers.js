@@ -80,29 +80,33 @@ if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'tr
     fail('refusing to seed demo accounts with NODE_ENV=production. Set ALLOW_DEMO_SEED=true if you really mean it.');
 }
 
-if (!process.env.MONGODB_URI) fail('MONGODB_URI is not set in backend/.env');
+const useLocalMongo = /^(1|true|yes)$/i.test(String(process.env.USE_LOCAL_MONGO || '').trim());
+if (!process.env.MONGODB_URI && !useLocalMongo) fail('MONGODB_URI is not set in backend/.env');
 
-// Connect the same way server.js does: Atlas first, then the persistent local
-// database in backend/data/mongo-data. Seeding must target whichever one the
-// server will actually use, or the demo logins exist nowhere.
+// Connect the same way server.js does: MongoDB at MONGODB_URI first, then the
+// persistent local database in backend/data/mongo-data. USE_LOCAL_MONGO skips
+// the remote probe when the local store is the configured database.
 async function connectLikeServer() {
-    try {
-        await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
-        console.log('Connected to MongoDB Atlas');
-        return null;
-    } catch (err) {
-        console.warn('Atlas unreachable:', err.message.split('\n')[0].slice(0, 90));
-        console.warn('Seeding the persistent local database instead.');
-        const { MongoMemoryServer } = require('mongodb-memory-server');
-        const dataDir = path.join(__dirname, '..', 'data', 'mongo-data');
-        fs.mkdirSync(dataDir, { recursive: true });
-        const memoryServer = await MongoMemoryServer.create({
-            instance: { dbPath: dataDir, storageEngine: 'wiredTiger' },
-        });
-        await mongoose.connect(memoryServer.getUri());
-        console.log('Connected to local MongoDB at', dataDir);
-        return memoryServer;
+    if (!useLocalMongo) {
+        try {
+            await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000 });
+            console.log('Connected to MongoDB');
+            return null;
+        } catch (err) {
+            console.warn('MongoDB unreachable:', err.message.split('\n')[0].slice(0, 90));
+            console.warn('Seeding the persistent local database instead.');
+        }
     }
+
+    const { MongoMemoryServer } = require('mongodb-memory-server');
+    const dataDir = path.join(__dirname, '..', 'data', 'mongo-data');
+    fs.mkdirSync(dataDir, { recursive: true });
+    const memoryServer = await MongoMemoryServer.create({
+        instance: { dbPath: dataDir, storageEngine: 'wiredTiger' },
+    });
+    await mongoose.connect(memoryServer.getUri());
+    console.log('Connected to local MongoDB at', dataDir);
+    return memoryServer;
 }
 
 (async () => {

@@ -76,6 +76,24 @@ exports.addRequest = async (req, res) => {
 
         const isEvent = (data.odType || data.odTypeLabel || '').toLowerCase().includes('event');
 
+        // R&D detail fields are optional and only meaningful for R&D submissions,
+        // but accepting them here keeps a single create path for every request.
+        const rndDetailFields = [
+            'journalName', 'issn', 'impactFactor', 'volumeIssueYear', 'doi',
+            'conferenceName', 'organizedBy', 'venue', 'isbn',
+            'patentTitle', 'applicationNo', 'filingDate', 'patentStatus',
+            'fundingAgency', 'sanctionedAmount', 'duration',
+        ];
+        const rndDetails = {};
+        rndDetailFields.forEach(field => {
+            const value = sanitize(data[field]);
+            if (value !== undefined && value !== null && value !== '') rndDetails[field] = value;
+        });
+        if (Array.isArray(data.indexedIn)) {
+            rndDetails.indexedIn = data.indexedIn.filter(item => typeof item === 'string' && item.trim()).map(item => item.trim());
+        }
+        if (data.date) rndDetails.conferenceDate = sanitize(data.date);
+
         const newReq = await LeaveRequest.create({
             studentName: sanitize(user.name || data.studentName),
             studentEmail: studentEmail,
@@ -100,14 +118,19 @@ exports.addRequest = async (req, res) => {
             odTypeLabel: data.odTypeLabel || null,
             paperTitle: data.paperTitle || null,
             teamMembers: data.teamMembers || null,
-            file: data.file || null,
+            // File paths are only ever set by the authenticated upload routes,
+            // never by the request body.
+            file: null,
             eventName: sanitize(data.eventName || null),
             collegeName: sanitize(data.collegeName || null),
             activityType: data.activityType || null,
             title: sanitize(data.title || null),
             domain: sanitize(data.domain || null),
             abstract: sanitize(data.abstract || null),
-            document: data.document || null,
+            ...rndDetails,
+            document: null,
+            documentName: data.documentName ? sanitize(data.documentName) : null,
+            orderCopy: null,
             alterations: data.alterations || [],
             medicalCertificate: data.medicalCertificate || null,
             odProof: null,
@@ -152,8 +175,17 @@ exports.getRequestsByStudent = async (req, res) => {
         const { page, limit, skip } = getPagination(req);
         let email = req.query.email || req.user.email;
 
-        if (req.user.role === 'student' && String(email).toLowerCase() !== String(req.user.email).toLowerCase()) {
-            return res.status(403).json({ success: false, message: 'Access denied. You can only view your own requests.' });
+        if (req.user.role === 'student') {
+            if (String(email).toLowerCase() !== String(req.user.email).toLowerCase()) {
+                return res.status(403).json({ success: false, message: 'Access denied. You can only view your own requests.' });
+            }
+        } else {
+            // Staff may read a student's requests only when that student is
+            // theirs to see (proctee, class student, or own department).
+            const access = await canAccessStudent(req.user, email);
+            if (!access.allowed) {
+                return res.status(403).json({ success: false, message: 'Access denied. You cannot view this student\'s requests.' });
+            }
         }
 
         email = email.toLowerCase();
@@ -266,8 +298,13 @@ exports.getAllRequests = async (req, res) => {
             query.leaveType = type;
         }
 
+        // An OD checker only needs event ODs, from every department. HOD and
+        // faculty stay scoped to their own department.
+        const isChecker = req.user.role === 'od_checker';
+        if (isChecker) query.leaveType = 'od';
+
         // Department-based filtering for HOD - find all users in the same department
-        if (hodDepartment) {
+        if (hodDepartment && !isChecker) {
             const departmentUsers = await User.find({ department: departmentFilter(hodDepartment) }).distinct('email');
             // Also include users without department or with empty department for backward compatibility
             const noDepartmentUsers = await User.find({ $or: [{ department: '' }, { department: null }] }).distinct('email');
@@ -291,7 +328,10 @@ exports.facultyApproveLocal = async (req, res) => {
 
         const isProctor = existing.proctorEmail?.toLowerCase() === user.email.toLowerCase();
         const isClassFaculty = existing.classFacultyEmail?.toLowerCase() === user.email.toLowerCase();
-        if (!isProctor && !isClassFaculty) {
+        // A request with no assigned proctor or class faculty is shown to every
+        // faculty member (see getPendingFacultyRequests), so any of them may act.
+        const isUnassigned = !existing.proctorEmail && !existing.classFacultyEmail;
+        if (!isProctor && !isClassFaculty && !isUnassigned) {
             return res.status(403).json({ success: false, message: 'Access denied. You are not the proctor or class faculty for this request.' });
         }
 
@@ -329,7 +369,10 @@ exports.facultyForwardToHod = async (req, res) => {
 
         const isProctor = existing.proctorEmail?.toLowerCase() === user.email.toLowerCase();
         const isClassFaculty = existing.classFacultyEmail?.toLowerCase() === user.email.toLowerCase();
-        if (!isProctor && !isClassFaculty) {
+        // A request with no assigned proctor or class faculty is shown to every
+        // faculty member (see getPendingFacultyRequests), so any of them may act.
+        const isUnassigned = !existing.proctorEmail && !existing.classFacultyEmail;
+        if (!isProctor && !isClassFaculty && !isUnassigned) {
             return res.status(403).json({ success: false, message: 'Access denied. You are not the proctor or class faculty for this request.' });
         }
 
@@ -385,7 +428,10 @@ exports.facultyReject = async (req, res) => {
 
         const isProctor = existing.proctorEmail?.toLowerCase() === user.email.toLowerCase();
         const isClassFaculty = existing.classFacultyEmail?.toLowerCase() === user.email.toLowerCase();
-        if (!isProctor && !isClassFaculty) {
+        // A request with no assigned proctor or class faculty is shown to every
+        // faculty member (see getPendingFacultyRequests), so any of them may act.
+        const isUnassigned = !existing.proctorEmail && !existing.classFacultyEmail;
+        if (!isProctor && !isClassFaculty && !isUnassigned) {
             return res.status(403).json({ success: false, message: 'Access denied. You are not the proctor or class faculty for this request.' });
         }
 
@@ -428,7 +474,7 @@ exports.facultyReject = async (req, res) => {
 exports.hodAction = async (req, res) => {
     try {
         const { id } = req.params;
-        const { action } = req.body;
+        const { action, remarks } = req.body;
 
         if (!['approved', 'rejected'].includes(action)) {
             return res.status(400).json({ success: false, message: 'Action must be either "approved" or "rejected".' });
@@ -448,7 +494,12 @@ exports.hodAction = async (req, res) => {
             }
         }
 
-        const updated = await LeaveRequest.findByIdAndUpdate(id, { hodStatus: action }, { new: true });
+        const update = { hodStatus: action };
+        if (action === 'rejected') {
+            const reason = typeof remarks === 'string' ? remarks.trim() : '';
+            update.rejectionReason = reason || 'Rejected by HOD';
+        }
+        const updated = await LeaveRequest.findByIdAndUpdate(id, update, { new: true });
         if (!updated) return res.status(404).json({ success: false, message: 'Request not found.' });
 
         updated.status = computeStatus(updated);
@@ -456,7 +507,7 @@ exports.hodAction = async (req, res) => {
 
         await Notification.create({
             userId: updated.studentEmail,
-            message: `Your ${updated.type} request has been ${action} by HOD.`,
+            message: `Your ${updated.type} request has been ${action} by HOD.${action === 'rejected' && updated.rejectionReason ? ` Reason: ${updated.rejectionReason}` : ''}`,
             type: action === 'approved' ? 'success' : 'error',
         });
 
@@ -483,9 +534,16 @@ exports.uploadOdProof = async (req, res) => {
             filePath = `/uploads/od-proofs/${req.file.filename}`;
         }
 
+        // The client sends { lat, lng } JSON. Drop anything that is not valid
+        // JSON so the stored value always maps back to a usable location.
+        let location = req.body.location || null;
+        if (typeof location === 'string') {
+            try { JSON.parse(location); } catch { location = null; }
+        }
+
         const updates = {
             odProof: filePath || req.body.file || null,
-            odProofLocation: req.body.location || null,
+            odProofLocation: location,
             odProofUploadedAt: new Date().toISOString(),
             odCertificate: req.body.certificate || null,
             odPrize: req.body.prize || null,
@@ -526,6 +584,69 @@ exports.uploadMedicalCertificate = async (req, res) => {
         if (!updated) return res.status(404).json({ success: false, message: 'Request not found.' });
 
         auditLog('UPLOAD_MEDICAL_CERT', id, user.email, 'Uploaded medical certificate');
+        res.json({ success: true, request: updated });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+// Faculty OD approval order copy. Only the requester may attach it, and only to
+// one of their own On-Duty requests.
+exports.uploadOrderCopy = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = req.user;
+        const existing = await LeaveRequest.findById(id);
+        if (!existing) return res.status(404).json({ success: false, message: 'Request not found.' });
+
+        if (existing.studentEmail.toLowerCase() !== String(user.email).toLowerCase()) {
+            return res.status(403).json({ success: false, message: 'Access denied. You can only upload an order copy for your own request.' });
+        }
+        if (existing.leaveType !== 'od') {
+            return res.status(400).json({ success: false, message: 'An order copy can only be attached to an On-Duty request.' });
+        }
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'No file received.' });
+        }
+
+        const updated = await LeaveRequest.findByIdAndUpdate(id, {
+            orderCopy: `/uploads/order-copies/${req.file.filename}`,
+            orderCopyName: req.file.originalname,
+            orderCopyUploadedAt: new Date().toISOString(),
+        }, { new: true });
+
+        auditLog('UPLOAD_ORDER_COPY', id, user.email, 'Uploaded OD order copy');
+        res.json({ success: true, request: updated });
+    } catch (err) {
+        res.status(500).json({ success: false, message: err.message });
+    }
+};
+
+// R&D proof document (PDF). Same ownership rule as the order copy.
+exports.uploadRndDocument = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const user = req.user;
+        const existing = await LeaveRequest.findById(id);
+        if (!existing) return res.status(404).json({ success: false, message: 'Request not found.' });
+
+        if (existing.studentEmail.toLowerCase() !== String(user.email).toLowerCase()) {
+            return res.status(403).json({ success: false, message: 'Access denied. You can only upload a document for your own submission.' });
+        }
+        if (existing.leaveType !== 'rnd') {
+            return res.status(400).json({ success: false, message: 'A document can only be attached to an R&D submission.' });
+        }
+        if (!req.file) {
+            return res.status(400).json({ success: false, message: 'No file received.' });
+        }
+
+        const updated = await LeaveRequest.findByIdAndUpdate(id, {
+            document: `/uploads/rnd-documents/${req.file.filename}`,
+            documentName: req.file.originalname,
+            documentUploadedAt: new Date().toISOString(),
+        }, { new: true });
+
+        auditLog('UPLOAD_RND_DOCUMENT', id, user.email, 'Uploaded R&D proof document');
         res.json({ success: true, request: updated });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
@@ -585,8 +706,20 @@ exports.checkerAction = async (req, res) => {
             return res.status(400).json({ success: false, message: 'Checker status must be either "approved" or "rejected".' });
         }
 
+        const existing = await LeaveRequest.findById(id);
+        if (!existing) return res.status(404).json({ success: false, message: 'Request not found.' });
+        const isEventOd = (existing.odType || existing.odTypeLabel || '').toLowerCase().includes('event');
+        if (!isEventOd) {
+            return res.status(400).json({ success: false, message: 'Only event OD requests need verification.' });
+        }
+
         const updated = await LeaveRequest.findByIdAndUpdate(id, { checkerStatus }, { new: true });
         if (!updated) return res.status(404).json({ success: false, message: 'Request not found.' });
+
+        // The HOD may already have approved while verification was pending, so
+        // re-derive the final status now that the checker has acted.
+        updated.status = computeStatus(updated);
+        await updated.save();
 
         await Notification.create({
             userId: updated.studentEmail,

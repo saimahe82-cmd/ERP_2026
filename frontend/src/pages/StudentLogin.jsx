@@ -61,6 +61,8 @@ const StudentLogin = () => {
                     <input
                         type="text"
                         required
+                        name="email"
+                        autoComplete="username"
                         placeholder="Enter your email or ID"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
@@ -71,6 +73,8 @@ const StudentLogin = () => {
                     <input
                         type="password"
                         required
+                        name="password"
+                        autoComplete="current-password"
                         placeholder="Enter your password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
