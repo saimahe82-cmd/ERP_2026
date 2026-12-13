@@ -446,6 +446,50 @@ const db = {
     },
 
     generateId: () => Date.now().toString(36) + Math.random().toString(36).substring(2, 11),
+
+    // ── Student 360° (Step 1) ──
+    getStudent360: async (email) => {
+        const data = await apiRequest(`/student-360/${encodeURIComponent(email)}`);
+        return data.data;
+    },
+
+    listStudents360: async (params = {}) => {
+        const query = new URLSearchParams(params).toString();
+        const data = await apiRequest(`/student-360${query ? '?' + query : ''}`);
+        return data.students;
+    },
+
+    // ── Attendance (Step 2) ──
+    getAttendanceRegister: async (params = {}) => {
+        const query = new URLSearchParams(params).toString();
+        const data = await apiRequest(`/attendance/register${query ? '?' + query : ''}`);
+        return data;
+    },
+
+    markAttendance: async (date, entries) => {
+        const data = await apiRequest('/attendance', {
+            method: 'POST',
+            body: JSON.stringify({ date, entries }),
+        });
+        return data;
+    },
+
+    getStudentAttendance: async (email, params = {}) => {
+        const query = new URLSearchParams(params).toString();
+        const data = await apiRequest(`/attendance/student/${encodeURIComponent(email)}${query ? '?' + query : ''}`);
+        return data;
+    },
+
+    // ── Fees (Step 3, read-only — amounts are maintained in the database) ──
+    getStudentFee: async (email) => {
+        const data = await apiRequest(`/fees/student/${encodeURIComponent(email)}`);
+        return data.data;
+    },
+
+    deleteAttendance: async (id) => {
+        await apiRequest(`/attendance/${id}`, { method: 'DELETE' });
+        return { success: true };
+    },
 };
 
 export default db;

@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const { execFileSync } = require('child_process');
 const mongoose = require('mongoose');
 const { MongoMemoryServer } = require('mongodb-memory-server');
 const helmet = require('helmet');
@@ -14,6 +15,9 @@ const userRoutes = require('./routes/users');
 const leaveRoutes = require('./routes/leaves');
 const notificationRoutes = require('./routes/notifications');
 const studentExtraRoutes = require('./routes/studentExtra');
+const student360Routes = require('./routes/student360');
+const attendanceRoutes = require('./routes/attendance');
+const feeRoutes = require('./routes/fees');
 const fileRoutes = require('./routes/files');
 
 const app = express();
@@ -98,6 +102,9 @@ app.use('/api/users', userRoutes);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/student-extra', studentExtraRoutes);
+app.use('/api/student-360', student360Routes);
+app.use('/api/attendance', attendanceRoutes);
+app.use('/api/fees', feeRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -133,6 +140,69 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 
 // Set only when the persistent local MongoDB fallback is in use.
 let localMongo = null;
+
+// Reads the PID mongod writes into its lock file. Returns null when there is
+// no lock, or the lock is not in the documented numeric format.
+function readMongodLockPid(lockPath) {
+    try {
+        const raw = fs.readFileSync(lockPath, 'utf8').trim();
+        return /^\d+$/.test(raw) ? Number(raw) : null;
+    } catch {
+        return null;
+    }
+}
+
+function readProcessCommandLine(pid) {
+    try {
+        if (process.platform === 'win32') {
+            const output = execFileSync(
+                'powershell.exe',
+                ['-NoProfile', '-NonInteractive', '-Command',
+                    `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`],
+                { encoding: 'utf8', timeout: 15000, windowsHide: true }
+            );
+            return output.trim();
+        }
+        return fs.readFileSync(`/proc/${pid}/cmdline`, 'utf8').replace(/\0/g, ' ').trim();
+    } catch {
+        return '';
+    }
+}
+
+function isProcessRunning(pid) {
+    try {
+        process.kill(pid, 0);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+// A node process that is force-killed leaves its mongod child running, and the
+// next start then fails with "DBPathInUse" (which the memory server reports as
+// an unreadable JSON parse error). Terminate only a mongod that is using this
+// exact data directory, so an unrelated database is never touched.
+async function releaseOrphanedLocalDatabase(dataDir) {
+    const lockPath = path.join(dataDir, 'mongod.lock');
+    if (!fs.existsSync(lockPath)) return;
+
+    const pid = readMongodLockPid(lockPath);
+    if (!pid || !isProcessRunning(pid)) return;
+
+    const commandLine = readProcessCommandLine(pid);
+    if (!/mongod/i.test(commandLine) || !commandLine.includes(dataDir)) return;
+
+    console.warn(`Releasing local database held by orphaned mongod (PID ${pid})...`);
+    try {
+        process.kill(pid);
+    } catch (err) {
+        console.warn('Unable to stop the orphaned mongod:', err.message);
+        return;
+    }
+    for (let attempt = 0; attempt < 40 && isProcessRunning(pid); attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+}
 
 // Start server
 async function start() {
@@ -177,6 +247,7 @@ async function start() {
         try {
             const dataDir = path.join(__dirname, 'data', 'mongo-data');
             fs.mkdirSync(dataDir, { recursive: true });
+            await releaseOrphanedLocalDatabase(dataDir);
             const memoryServer = await MongoMemoryServer.create({
                 instance: { dbPath: dataDir, storageEngine: 'wiredTiger', launchTimeout: 60000 },
             });
@@ -194,5 +265,12 @@ async function start() {
         console.log(`API base URL: http://localhost:${PORT}/api`);
     });
 }
+
+// A single failed request must not take the whole API down. Node exits on an
+// unhandled rejection by default, which turned one upload bug into a full
+// outage during a live demo. Log it and keep serving.
+process.on('unhandledRejection', (reason) => {
+    console.error('Unhandled promise rejection:', reason);
+});
 
 start();

@@ -20,6 +20,9 @@ import RndSubmission from './pages/RndSubmission';
 import FacultyLeaveApplication from './pages/FacultyLeaveApplication';
 import FacultyAchievements from './pages/FacultyAchievements';
 import StudentAnalysis from './pages/StudentAnalysis';
+import Student360 from './pages/Student360';
+import AttendancePage from './pages/Attendance';
+import FeesPage from './pages/Fees';
 import DashboardLayout from './components/DashboardLayout';
 import ODChecker from './pages/ODChecker';
 import AdminLogin from './pages/AdminLogin';
@@ -115,6 +118,21 @@ function App() {
                     <Route path="/student-analysis" element={
                         <PrivateRoute roles={['student']}>
                             <StudentAnalysis />
+                        </PrivateRoute>
+                    } />
+                    <Route path="/student-360" element={
+                        <PrivateRoute roles={['student', 'faculty', 'hod']}>
+                            <Student360 />
+                        </PrivateRoute>
+                    } />
+                    <Route path="/attendance" element={
+                        <PrivateRoute roles={['student', 'faculty', 'hod']}>
+                            <AttendancePage />
+                        </PrivateRoute>
+                    } />
+                    <Route path="/fees" element={
+                        <PrivateRoute roles={['student', 'faculty', 'hod']}>
+                            <FeesPage />
                         </PrivateRoute>
                     } />
                 </Routes>
