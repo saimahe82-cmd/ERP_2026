@@ -661,7 +661,6 @@ const FacultyDashboard = () => {
 
     // Request list state
     const [searchQuery, setSearchQuery] = useState('');
-    const [statusFilter, setStatusFilter] = useState('all');
     const [typeFilter, setTypeFilter] = useState('all');
     const [currentPage, setCurrentPage] = useState(1);
     const pageSize = 15;
@@ -728,23 +727,35 @@ const FacultyDashboard = () => {
     }, [user, loadData, location.search, navigate]);
     useAutoRefresh(loadData, 120000);
 
-    // Filtered and paginated requests
+    // The main table is the faculty action queue: a request leaves it as soon
+    // as this faculty member approves, forwards or rejects it. Processed
+    // requests remain available under "Track Leave History".
     const filteredRequests = useMemo(() => {
-        let filtered = allRequests.filter(r => {
+        const myEmail = (user?.email || '').toLowerCase();
+        const needsMyAction = (r) => {
+            const isProctor = (r.proctorEmail || '').toLowerCase() === myEmail;
+            const isClassFaculty = (r.classFacultyEmail || '').toLowerCase() === myEmail;
+            const isUnassigned = !r.proctorEmail && !r.classFacultyEmail;
+            if (isProctor && r.proctorStatus === 'pending') return true;
+            if (isClassFaculty && r.classFacultyStatus === 'pending' && (r.proctorStatus === 'approved' || !r.proctorEmail)) return true;
+            if (isUnassigned && r.facultyStatus === 'pending') return true;
+            return false;
+        };
+        const filtered = allRequests.filter(r => {
+            if (!needsMyAction(r)) return false;
             const matchesSearch = !searchQuery ||
                 r.studentName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 r.studentEmail?.toLowerCase().includes(searchQuery.toLowerCase()) ||
                 r.registerNo?.toLowerCase().includes(searchQuery.toLowerCase());
-            const matchesStatus = statusFilter === 'all' || r.facultyStatus === statusFilter;
             const matchesType = typeFilter === 'all' ||
                 (typeFilter === 'leave' && r.leaveType !== 'od') ||
                 (typeFilter === 'od' && r.leaveType === 'od');
-            return matchesSearch && matchesStatus && matchesType;
+            return matchesSearch && matchesType;
         });
         // Sort by appliedAt descending
         filtered.sort((a, b) => new Date(b.appliedAt) - new Date(a.appliedAt));
         return filtered;
-    }, [allRequests, searchQuery, statusFilter, typeFilter]);
+    }, [allRequests, searchQuery, typeFilter, user]);
 
     const paginatedRequests = filteredRequests.slice((currentPage - 1) * pageSize, currentPage * pageSize);
     const totalPages = Math.max(1, Math.ceil(filteredRequests.length / pageSize));
@@ -1162,16 +1173,9 @@ const FacultyDashboard = () => {
                                     style={{ padding: '0.4rem', border: '1px solid #e2e8f0', borderRadius: '0.375rem', fontSize: '0.8125rem', outline: 'none', width: '180px' }}
                                 />
                             </div>
-                            <select
-                                value={statusFilter}
-                                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-                                style={{ padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', background: '#fff', fontSize: '0.8125rem', cursor: 'pointer' }}
-                            >
-                                <option value="all">All Status</option>
-                                <option value="pending">Pending Only</option>
-                                <option value="approved">Approved</option>
-                                <option value="rejected">Rejected</option>
-                            </select>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #fde68a', background: '#fffbeb', color: '#92400e', fontSize: '0.8125rem', fontWeight: 600 }}>
+                                Pending your action
+                            </span>
                             <select
                                 value={typeFilter}
                                 onChange={(e) => { setTypeFilter(e.target.value); setCurrentPage(1); }}
@@ -1184,7 +1188,6 @@ const FacultyDashboard = () => {
                             <button
                                 onClick={() => {
                                     setSearchQuery('');
-                                    setStatusFilter('all');
                                     setTypeFilter('all');
                                     setCurrentPage(1);
                                 }}
@@ -1235,7 +1238,7 @@ const FacultyDashboard = () => {
                                     {paginatedRequests.length === 0 ?
                                         <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '3rem' }}>
                                             <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>📭</div>
-                                            <p style={{ margin: 0, color: '#334155', fontWeight: 600 }}>{filteredRequests.length === 0 ? 'No requests found.' : 'No requests match your filters.'}</p>
+                                            <p style={{ margin: 0, color: '#334155', fontWeight: 600 }}>{filteredRequests.length === 0 ? 'No pending requests. Approved and rejected requests are under Track Leave History.' : 'No requests match your filters.'}</p>
                                         </td></tr>
                                         : paginatedRequests.map(req => {
                                             const isSelected = selectedRequestIds.has(req.id);
