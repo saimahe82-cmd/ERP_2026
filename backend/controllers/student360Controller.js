@@ -6,27 +6,11 @@ const StudentFee = require('../models/StudentFee');
 const Exam = require('../models/Exam');
 const ExamResult = require('../models/ExamResult');
 const { canAccessStudent } = require('../utils/access');
+const { SENSITIVE_FIELDS } = require('./studentExtraController');
+const { escapeRegex } = require('../utils/escapeRegex');
 const { summarize } = require('./attendanceController');
 
 const SAFE_USER_PROJECTION = '-password -refreshToken -passwordResetToken -passwordResetExpires -failedLoginAttempts -lockUntil -tokenVersion';
-
-// Mirrors SENSITIVE_FIELDS in studentExtraController: staff viewing a
-// student's 360 must not receive the owner's private family/academic detail.
-const SENSITIVE_FIELDS = [
-    'personalEmail', 'dob', 'caste', 'community',
-    'fatherName', 'fatherPhone', 'fatherOccupation', 'fatherIncome',
-    'motherName', 'motherPhone', 'motherOccupation', 'motherIncome',
-    'siblings', 'sslcSchool', 'sslcPlace', 'sslcGained', 'sslcTotal',
-    'hscSchool', 'hscPlace', 'hscGained', 'hscTotal',
-    'diplomaSchool', 'diplomaPlace', 'diplomaGained', 'diplomaTotal', 'diplomaApplicable',
-    'currentSemester', 'semesterGPAs',
-    'events', 'internships', 'publications', 'certifications',
-    'leetcode', 'linkedin', 'github', 'notes', 'bloodGroup', 'gender',
-];
-
-function escapeRegex(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 // Lean queries bypass Mongoose's toJSON transform, so normalize ids here to
 // match the rest of the API (which exposes `id`, not `_id`).

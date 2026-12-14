@@ -97,3 +97,6 @@ exports.updateExtra = async (req, res) => {
         res.status(500).json({ success: false, message: 'Internal server error.' });
     }
 };
+
+// Shared with student360Controller so both strip exactly the same fields.
+exports.SENSITIVE_FIELDS = SENSITIVE_FIELDS;

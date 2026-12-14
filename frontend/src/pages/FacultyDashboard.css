@@ -592,42 +592,43 @@ td {
     width: 300px;
     background: #fff;
     z-index: 401;
-    box-shadow: -8px 0 32px rgba(0, 0, 0, .18);
+    box-shadow: -1px 0 0 rgba(15, 23, 42, .06), -12px 0 32px rgba(15, 23, 42, .12);
     display: flex;
     flex-direction: column;
     animation: slideInRight .28s cubic-bezier(.4, 0, .2, 1);
 }
 
 .nav-drawer-header {
-    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
-    padding: 1.5rem 1.25rem 1.25rem;
-    color: #fff;
+    background: #fff;
+    border-bottom: 1px solid var(--slate-100);
+    padding: 1.25rem 1.25rem 1rem;
+    color: var(--slate-800);
     flex-shrink: 0;
 }
 
 .nav-drawer-avatar {
-    width: 52px;
-    height: 52px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
-    background: rgba(255, 255, 255, .22);
+    background: #eef2f7;
+    color: var(--primary);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.4rem;
-    font-weight: 800;
+    font-size: 1.25rem;
+    font-weight: 600;
     margin-bottom: .75rem;
-    border: 2px solid rgba(255, 255, 255, .3);
 }
 
 .nav-drawer-name {
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 600;
     margin: 0 0 .2rem;
 }
 
 .nav-drawer-sub {
     font-size: .75rem;
-    opacity: .75;
+    color: var(--slate-500);
     margin: 0;
 }
 
@@ -635,17 +636,22 @@ td {
     position: absolute;
     top: 1rem;
     right: 1rem;
-    background: rgba(255, 255, 255, .2);
+    background: transparent;
     border: none;
-    width: 30px;
-    height: 30px;
-    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     cursor: pointer;
-    color: #fff;
+    color: var(--slate-500);
     font-size: .9rem;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: background-color .15s ease;
+}
+
+.nav-drawer-close:hover {
+    background: var(--slate-100);
 }
 
 .nav-drawer-body {
@@ -655,21 +661,19 @@ td {
 }
 
 .nav-drawer-section {
-    font-size: .65rem;
-    font-weight: 700;
+    font-size: .75rem;
+    font-weight: 500;
     color: var(--slate-400);
-    text-transform: uppercase;
-    letter-spacing: .08em;
-    padding: .5rem 1.25rem .3rem;
+    padding: .5rem 1.25rem .25rem;
 }
 
 .nav-drawer-item {
     display: flex;
     align-items: center;
-    gap: .875rem;
-    padding: .75rem 1.25rem;
+    gap: .75rem;
+    padding: .625rem 1.25rem;
     cursor: pointer;
-    transition: all .15s;
+    transition: background-color .15s ease;
     border: none;
     background: none;
     width: 100%;
@@ -678,35 +682,32 @@ td {
 }
 
 .nav-drawer-item:hover {
-    background: #f0f9ff;
+    background: #f8fafc;
 }
 
 .nav-drawer-item.active {
-    background: #eff6ff;
+    background: #f1f5f9;
     border-right: 3px solid var(--secondary);
 }
 
 .nav-drawer-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: .625rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    width: 20px;
     flex-shrink: 0;
+    text-align: center;
     font-size: 1rem;
+    color: var(--slate-500);
 }
 
 .nav-drawer-label {
     font-size: .875rem;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--slate-800);
 }
 
 .nav-drawer-desc {
-    font-size: .72rem;
+    font-size: .75rem;
     color: var(--slate-500);
-    margin-top: .1rem;
+    margin-top: 2px;
 }
 
 .nav-drawer-logout {
@@ -720,17 +721,17 @@ td {
     align-items: center;
     gap: .75rem;
     width: 100%;
-    padding: .7rem 1rem;
-    background: #fef2f2;
-    border: 1.5px solid #fecaca;
-    border-radius: .75rem;
+    padding: .625rem 1rem;
+    background: transparent;
+    border: 1px solid var(--slate-200);
+    border-radius: .5rem;
     cursor: pointer;
-    transition: all .15s;
+    transition: background-color .15s ease, border-color .15s ease;
 }
 
 .nav-drawer-logout-btn:hover {
-    background: #fee2e2;
-    border-color: #fca5a5;
+    background: #fef2f2;
+    border-color: #fecaca;
 }
 
 /* Hamburger Menu */

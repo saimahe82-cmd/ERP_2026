@@ -1,6 +1,7 @@
 const Attendance = require('../models/Attendance');
 const User = require('../models/User');
 const { canAccessStudent } = require('../utils/access');
+const { escapeRegex } = require('../utils/escapeRegex');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -8,10 +9,6 @@ function isValidDate(value) {
     if (!DATE_RE.test(String(value || ''))) return false;
     const d = new Date(`${value}T00:00:00Z`);
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
-}
-
-function escapeRegex(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 // Percentage over marked school days; approved leave is excluded from both.

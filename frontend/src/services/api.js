@@ -178,16 +178,6 @@ const db = {
         return data.user;
     },
 
-    getProctorForStudent: async (studentEmail) => {
-        const data = await apiRequest(`/users/proctor/${encodeURIComponent(studentEmail)}`);
-        return data.user;
-    },
-
-    getClassFacultyForStudent: async (studentEmail) => {
-        const data = await apiRequest(`/users/class-faculty/${encodeURIComponent(studentEmail)}`);
-        return data.user;
-    },
-
     linkStudentByEmail: async (email, facultyEmail, type) => {
         const data = await apiRequest('/users/link-student', {
             method: 'POST',
@@ -221,11 +211,6 @@ const db = {
 
     getRequestsByRole: async (role) => {
         const data = await apiRequest(`/leaves/all?requesterRole=${role}`);
-        return data.requests;
-    },
-
-    getRequestsByStudent: async (email) => {
-        const data = await apiRequest(`/leaves/my?email=${encodeURIComponent(email)}`);
         return data.requests;
     },
 
@@ -399,38 +384,6 @@ const db = {
     // ── File Upload ──
     openUpload,
 
-    uploadFile: async (endpoint, file, extraFields = {}) => {
-        const formData = new FormData();
-        formData.append('file', file);
-        Object.entries(extraFields).forEach(([key, value]) => {
-            if (value !== undefined && value !== null) formData.append(key, value);
-        });
-
-        const data = await apiRequest(endpoint, {
-            method: 'POST',
-            body: formData,
-        });
-        return data;
-    },
-
-    // ── Notifications ──
-    getNotifications: async (userId) => {
-        const data = await apiRequest('/notifications');
-        return data.notifications;
-    },
-
-    addNotification: async (notification) => {
-        const data = await apiRequest('/notifications', {
-            method: 'POST',
-            body: JSON.stringify(notification),
-        });
-        return data.notification;
-    },
-
-    markNotificationRead: async (id) => {
-        await apiRequest(`/notifications/${id}/read`, { method: 'PUT' });
-    },
-
     // ── Student Extra ──
     getStudentExtra: async (email) => {
         const data = await apiRequest(`/student-extra/${encodeURIComponent(email)}`);
@@ -513,11 +466,6 @@ const db = {
     getStudentResults: async (email) => {
         const data = await apiRequest(`/exams/student/${encodeURIComponent(email)}`);
         return data.results;
-    },
-
-    deleteAttendance: async (id) => {
-        await apiRequest(`/attendance/${id}`, { method: 'DELETE' });
-        return { success: true };
     },
 };
 

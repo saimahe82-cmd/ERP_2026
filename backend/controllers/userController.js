@@ -1,16 +1,13 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const { canAccessStudent, isSameDepartment } = require('../utils/access');
+const { escapeRegex } = require('../utils/escapeRegex');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 // Never serialize credentials or password-reset secrets to API clients.
 const SAFE_USER_PROJECTION = '-password -refreshToken -passwordResetToken -passwordResetExpires';
-
-function escapeRegex(value) {
-    return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 exports.getUsers = async (req, res) => {
     try {

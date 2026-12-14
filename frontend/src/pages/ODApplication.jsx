@@ -52,8 +52,6 @@ const ODApplication = () => {
             const categoryLabel = formData.odCategory === 'internal' ? 'Internal' : 'External';
             const typeLabel = formData.odType.replace(/_/g, ' ').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
             const fullTypeLabel = `${categoryLabel} OD - ${typeLabel}`;
-            void typeLabel;
-            void typeLabel;
 
             let extendedDescription = formData.description || fullTypeLabel;
             if (formData.odCategory === 'internal' && formData.hours) {

@@ -319,76 +319,33 @@ router.get('/export', adminAuth, async (req, res) => {
 });
 
 // ============================================================
+// ============================================================
 // GET /api/admin/students/export — Export student details (CSV or PDF)
-// Faculty can export students in their class; HOD can export any student in their department
+// Admin-token only (adminAuth), so there are no per-role branches here:
+// an admin may export any student, optionally filtered by department.
 // ============================================================
 router.get('/students/export', adminAuth, async (req, res) => {
     try {
         const { format = 'csv', department, single, id } = req.query;
 
-        // --- Determine which students are accessible ---
-        let query = { role: 'student', deletedAt: null };
-
-        const hod = await User.findById(req.user.id);
-        const hodDepartment = hod?.department?.toLowerCase();
-
         if (single && id) {
-            // Single student export — validate ID and check access
             if (!/^[0-9a-fA-F]{24}$/.test(id)) {
                 return res.status(400).json({ success: false, message: 'Invalid student ID.' });
             }
             const student = await User.findById(id).select('-password -refreshToken -passwordResetToken -passwordResetExpires');
             if (!student) return res.status(404).json({ success: false, message: 'Student not found.' });
 
-            // Access control: faculty can only export students in their class
-            if (req.user.role === 'faculty') {
-                const isProctor = (student.proctees || []).includes(student.email);
-                const isClassFaculty = (student.students || []).includes(student.email);
-                if (!isProctor && !isClassFaculty) {
-                    return res.status(403).json({ success: false, message: 'Access denied. You can only export students assigned to you.' });
-                }
-            }
-            // HOD can export any student in their department
-            else if (req.user.role === 'hod' && hodDepartment) {
-                if ((student.department || '').toLowerCase() !== hodDepartment) {
-                    return res.status(403).json({ success: false, message: 'Access denied. You can only export students in your department.' });
-                }
-            }
-
-            // Single student — fetch extra data and export
             const extra = await StudentExtra.findOne({ email: student.email });
             const data = mergeStudentData(student, extra);
-            return exportStudentData(req, res, format, [data]);
+            return format === 'pdf'
+                ? exportStudentPDF(req, res, [data])
+                : exportStudentCSV(req, res, [data]);
         }
 
-        // --- Multiple students ---
-        if (department && hodDepartment) {
-            // HOD: export all students in their department
-            query.department = department;
-        } else if (department) {
-            // Faculty: export students in specified department (basic filter)
-            query.department = department;
-        } else if (hodDepartment) {
-            // HOD: export all students in their department without department filter from query
-            query.department = hodDepartment;
-        }
-        // If no department specified and not HOD, return 403 (faculty must specify department, HOD gets their own)
+        const query = { role: 'student', deletedAt: null };
+        if (department) query.department = department;
 
         let students = await User.find(query).select('-password -refreshToken -passwordResetToken -passwordResetExpires');
-
-        // Access control for faculty: filter to only students assigned to them
-        if (req.user.role === 'faculty') {
-            const facultyEmail = req.user.email.toLowerCase();
-            const filtered = students.filter(s => {
-                const procteesMatch = (s.proctees || []).includes(facultyEmail);
-                const studentsMatch = (s.students || []).includes(facultyEmail);
-                return procteesMatch || studentsMatch;
-            });
-            if (filtered.length === 0) {
-                return res.status(403).json({ success: false, message: 'No assigned students found.' });
-            }
-            students = filtered;
-        }
 
         // Fetch StudentExtra for each student
         const studentEmails = students.map(s => s.email.toLowerCase());

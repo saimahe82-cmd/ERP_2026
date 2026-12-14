@@ -592,33 +592,33 @@ const NavDrawer = ({ isOpen, onClose, facultyData, onLogout, navigate, onTrackHi
                     <h3 className="nav-drawer-name">{facultyData?.name}</h3>
                     <p className="nav-drawer-sub">{facultyData?.subject}</p>
                     <p className="nav-drawer-sub">{facultyData?.email}</p>
-                    <button className="nav-drawer-close" onClick={onClose} aria-label="Close navigation">✕</button>
+                    <button className="nav-drawer-close" onClick={onClose} aria-label="Close navigation"><i className="fas fa-xmark" aria-hidden="true" /></button>
                 </div>
                 <div className="nav-drawer-body">
                     <div className="nav-drawer-section">Menu</div>
                     <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/faculty-apply'); }}>
-                        <span className="nav-drawer-icon">📝</span>
+                        <span className="nav-drawer-icon"><i className="fas fa-file-pen" aria-hidden="true" /></span>
                         <span style={{ flex: 1 }}>
                             <span className="nav-drawer-label" style={{ display: 'block' }}>Apply Leave / OD</span>
                             <span className="nav-drawer-desc" style={{ display: 'block' }}>Submit a new request</span>
                         </span>
                     </button>
                     <button className="nav-drawer-item" onClick={() => { onClose(); onTrackHistory(); }}>
-                        <span className="nav-drawer-icon">🕘</span>
+                        <span className="nav-drawer-icon"><i className="fas fa-clock-rotate-left" aria-hidden="true" /></span>
                         <span style={{ flex: 1 }}>
                             <span className="nav-drawer-label" style={{ display: 'block' }}>Track Leave History</span>
                             <span className="nav-drawer-desc" style={{ display: 'block' }}>View processed requests</span>
                         </span>
                     </button>
                     <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/student-360'); }}>
-                        <span className="nav-drawer-icon">👤</span>
+                        <span className="nav-drawer-icon"><i className="fas fa-user" aria-hidden="true" /></span>
                         <span style={{ flex: 1 }}>
                             <span className="nav-drawer-label" style={{ display: 'block' }}>Student 360°</span>
                             <span className="nav-drawer-desc" style={{ display: 'block' }}>Complete profile of a student</span>
                         </span>
                     </button>
                     <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/exams'); }}>
-                        <span className="nav-drawer-icon">📊</span>
+                        <span className="nav-drawer-icon"><i className="fas fa-chart-column" aria-hidden="true" /></span>
                         <span style={{ flex: 1 }}>
                             <span className="nav-drawer-label" style={{ display: 'block' }}>Exams &amp; Results</span>
                             <span className="nav-drawer-desc" style={{ display: 'block' }}>Upload marks CSV by register number</span>
@@ -627,7 +627,7 @@ const NavDrawer = ({ isOpen, onClose, facultyData, onLogout, navigate, onTrackHi
                 </div>
                 <div className="nav-drawer-logout">
                     <button className="nav-drawer-logout-btn" onClick={onLogout}>
-                        <span className="nav-drawer-icon">🚪</span>
+                        <span className="nav-drawer-icon"><i className="fas fa-right-from-bracket" aria-hidden="true" /></span>
                         <span className="nav-drawer-label">Logout</span>
                     </button>
                 </div>
