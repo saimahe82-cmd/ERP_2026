@@ -23,6 +23,7 @@ import StudentAnalysis from './pages/StudentAnalysis';
 import Student360 from './pages/Student360';
 import AttendancePage from './pages/Attendance';
 import FeesPage from './pages/Fees';
+import ExamsPage from './pages/Exams';
 import DashboardLayout from './components/DashboardLayout';
 import ODChecker from './pages/ODChecker';
 import AdminLogin from './pages/AdminLogin';
@@ -133,6 +134,11 @@ function App() {
                     <Route path="/fees" element={
                         <PrivateRoute roles={['student', 'faculty', 'hod']}>
                             <FeesPage />
+                        </PrivateRoute>
+                    } />
+                    <Route path="/exams" element={
+                        <PrivateRoute roles={['student', 'faculty', 'hod']}>
+                            <ExamsPage />
                         </PrivateRoute>
                     } />
                 </Routes>

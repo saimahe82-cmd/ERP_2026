@@ -3,6 +3,8 @@ const StudentExtra = require('../models/StudentExtra');
 const LeaveRequest = require('../models/LeaveRequest');
 const Attendance = require('../models/Attendance');
 const StudentFee = require('../models/StudentFee');
+const Exam = require('../models/Exam');
+const ExamResult = require('../models/ExamResult');
 const { canAccessStudent } = require('../utils/access');
 const { summarize } = require('./attendanceController');
 
@@ -26,6 +28,14 @@ function escapeRegex(value) {
     return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+// Lean queries bypass Mongoose's toJSON transform, so normalize ids here to
+// match the rest of the API (which exposes `id`, not `_id`).
+function withId(doc) {
+    if (!doc || typeof doc !== 'object') return doc;
+    const { _id, __v, ...rest } = doc;
+    return { ...rest, id: _id?.toString?.() || String(_id || '') };
+}
+
 // GET /api/student-360/:email — everything known about one student in one
 // response. Modules not built yet (attendance ledger, fees, transport,
 // sports, exams) return an explicit placeholder so the frontend template
@@ -40,6 +50,7 @@ exports.getStudent360 = async (req, res) => {
 
         const profile = await User.findOne({ email, role: 'student' }).select(SAFE_USER_PROJECTION).lean();
         if (!profile) return res.status(404).json({ success: false, message: 'Student not found.' });
+        const profileOut = withId(profile);
 
         const extraDoc = await StudentExtra.findOne({ email }).lean();
         const extra = extraDoc || {};
@@ -69,6 +80,21 @@ exports.getStudent360 = async (req, res) => {
             totalPayable: (feeDoc.tuitionFee || 0) + (feeDoc.isHosteller ? (feeDoc.hostelFee || 0) : 0),
         } : null;
 
+        const latestResult = await ExamResult.findOne({ studentEmail: email }).sort({ createdAt: -1 }).lean();
+        let exams = null;
+        if (latestResult) {
+            const examDoc = await Exam.findById(latestResult.examId).select('name academicYear').lean();
+            exams = {
+                latestExamName: examDoc?.name || 'Exam',
+                academicYear: examDoc?.academicYear || '',
+                percentage: latestResult.percentage,
+                grade: latestResult.grade,
+                passed: latestResult.passed,
+                totalObtained: latestResult.totalObtained,
+                totalMax: latestResult.totalMax,
+            };
+        }
+
         const attendanceRecords = await Attendance.find({ studentEmail: email })
             .select('date status remark markedBy')
             .sort({ date: -1 })
@@ -78,8 +104,8 @@ exports.getStudent360 = async (req, res) => {
         res.json({
             success: true,
             data: {
-                profile,
-                extra,
+                profile: profileOut,
+                extra: withId(extra),
                 academic: {
                     cgpa: extra.cgpa || '',
                     attendance: extra.attendance || '',
@@ -87,9 +113,9 @@ exports.getStudent360 = async (req, res) => {
                 },
                 attendanceRegister: {
                     summary: summarize(attendanceRecords),
-                    recent: attendanceRecords.slice(0, 10),
+                    recent: attendanceRecords.slice(0, 10).map(withId),
                 },
-                leaveHistory: { summary: leaveSummary, recent: recentLeaves },
+                leaveHistory: { summary: leaveSummary, recent: recentLeaves.map(withId) },
                 achievements: {
                     events: extra.events || [],
                     internships: extra.internships || [],
@@ -101,7 +127,7 @@ exports.getStudent360 = async (req, res) => {
                 fees,
                 transport: null,
                 sports: null,
-                exams: null,
+                exams,
             },
         });
     } catch (err) {
@@ -140,7 +166,7 @@ exports.listStudents = async (req, res) => {
             .sort({ name: 1 })
             .limit(100)
             .lean();
-        res.json({ success: true, students });
+        res.json({ success: true, students: students.map(withId) });
     } catch (err) {
         console.error('Unhandled API error:', err);
         res.status(500).json({ success: false, message: 'Internal server error.' });

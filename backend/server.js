@@ -18,6 +18,7 @@ const studentExtraRoutes = require('./routes/studentExtra');
 const student360Routes = require('./routes/student360');
 const attendanceRoutes = require('./routes/attendance');
 const feeRoutes = require('./routes/fees');
+const examRoutes = require('./routes/exams');
 const fileRoutes = require('./routes/files');
 
 const app = express();
@@ -105,6 +106,7 @@ app.use('/api/student-extra', studentExtraRoutes);
 app.use('/api/student-360', student360Routes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/fees', feeRoutes);
+app.use('/api/exams', examRoutes);
 
 // Health check
 app.get('/api/health', (req, res) => {

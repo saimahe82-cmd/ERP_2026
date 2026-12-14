@@ -486,6 +486,35 @@ const db = {
         return data.data;
     },
 
+    // ── Exams & Results (Step 4, CSV import by register number) ──
+    createExam: async (examData) => {
+        const data = await apiRequest('/exams', { method: 'POST', body: JSON.stringify(examData) });
+        return data.exam;
+    },
+
+    listExams: async () => {
+        const data = await apiRequest('/exams');
+        return data.exams;
+    },
+
+    importExamMarks: async (examId, rows, dryRun = false) => {
+        const data = await apiRequest(`/exams/${examId}/import`, {
+            method: 'POST',
+            body: JSON.stringify({ rows, dryRun }),
+        });
+        return data.summary;
+    },
+
+    getExamResults: async (examId) => {
+        const data = await apiRequest(`/exams/${examId}/results`);
+        return data;
+    },
+
+    getStudentResults: async (email) => {
+        const data = await apiRequest(`/exams/student/${encodeURIComponent(email)}`);
+        return data.results;
+    },
+
     deleteAttendance: async (id) => {
         await apiRequest(`/attendance/${id}`, { method: 'DELETE' });
         return { success: true };

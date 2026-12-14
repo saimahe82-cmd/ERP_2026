@@ -263,7 +263,21 @@ const Student360 = () => {
                         )}
                     </div>
 
-                    {['Transport', 'Sports', 'Exams & results'].map((label) => (
+                    <div style={cardStyle}>
+                        <h2 style={headingStyle}>Exams — latest result</h2>
+                        {data.exams ? (
+                            <div style={gridStyle}>
+                                <Field label="Exam" value={`${data.exams.latestExamName}${data.exams.academicYear ? ` (${data.exams.academicYear})` : ''}`} />
+                                <Field label="Percentage" value={`${data.exams.percentage}%`} />
+                                <Field label="Grade" value={`${data.exams.grade} · ${data.exams.passed ? 'PASS' : 'FAIL'}`} />
+                                <Field label="Total" value={`${data.exams.totalObtained} / ${data.exams.totalMax}`} />
+                            </div>
+                        ) : (
+                            <p style={{ color: '#64748b', margin: 0 }}>No exam results published yet.</p>
+                        )}
+                    </div>
+
+                    {['Transport', 'Sports'].map((label) => (
                         <div key={label} style={cardStyle}>
                             <h2 style={headingStyle}>{label}</h2>
                             <p style={{ color: '#94a3b8', margin: 0 }}>Coming in a later step — included here so the 360° view is complete from day one.</p>

@@ -57,6 +57,11 @@ const Sidebar = ({ user, logout, showApplyMenu, setShowApplyMenu }) => {
                     </div>
                 )}
 
+                <Link to="/exams" className={navClass(location.pathname === '/exams')}>
+                    <i className="fas fa-chart-bar" aria-hidden="true" />
+                    <span>My Results</span>
+                </Link>
+
                 <Link to="/student-dashboard?view=project" className={navClass(onProject)}>
                     <i className="fas fa-diagram-project" aria-hidden="true" />
                     <span>My Project</span>

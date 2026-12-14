@@ -160,3 +160,4 @@ exports.deleteAttendance = async (req, res) => {
 };
 
 exports.summarize = summarize;
+exports.accessibleStudents = accessibleStudents;

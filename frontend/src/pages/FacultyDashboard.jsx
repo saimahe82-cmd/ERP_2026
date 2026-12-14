@@ -617,6 +617,13 @@ const NavDrawer = ({ isOpen, onClose, facultyData, onLogout, navigate, onTrackHi
                             <span className="nav-drawer-desc" style={{ display: 'block' }}>Complete profile of a student</span>
                         </span>
                     </button>
+                    <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/exams'); }}>
+                        <span className="nav-drawer-icon">📊</span>
+                        <span style={{ flex: 1 }}>
+                            <span className="nav-drawer-label" style={{ display: 'block' }}>Exams &amp; Results</span>
+                            <span className="nav-drawer-desc" style={{ display: 'block' }}>Upload marks CSV by register number</span>
+                        </span>
+                    </button>
                 </div>
                 <div className="nav-drawer-logout">
                     <button className="nav-drawer-logout-btn" onClick={onLogout}>
