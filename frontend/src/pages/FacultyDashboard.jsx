@@ -610,6 +610,13 @@ const NavDrawer = ({ isOpen, onClose, facultyData, onLogout, navigate, onTrackHi
                             <span className="nav-drawer-desc" style={{ display: 'block' }}>View processed requests</span>
                         </span>
                     </button>
+                    <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/faculty-list'); }}>
+                        <span className="nav-drawer-icon"><i className="fas fa-list" aria-hidden="true" /></span>
+                        <span style={{ flex: 1 }}>
+                            <span className="nav-drawer-label" style={{ display: 'block' }}>List</span>
+                            <span className="nav-drawer-desc" style={{ display: 'block' }}>Students added by you</span>
+                        </span>
+                    </button>
                     <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/student-360'); }}>
                         <span className="nav-drawer-icon"><i className="fas fa-user" aria-hidden="true" /></span>
                         <span style={{ flex: 1 }}>
