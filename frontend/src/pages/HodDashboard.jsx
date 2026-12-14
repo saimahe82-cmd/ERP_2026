@@ -268,6 +268,13 @@ const HodDashboard = () => {
                         </svg>
                         List
                     </button>
+                    <button onClick={() => navigate('/student-360')}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <circle cx="12" cy="8" r="4" />
+                            <path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
+                        </svg>
+                        Student 360°
+                    </button>
                 </div>
                 <div style={{ marginTop: 'auto', padding: '16px 8px' }}>
                     <div className="sidebar-nav">

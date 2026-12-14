@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import db from '../services/api';
 
@@ -30,6 +31,10 @@ const gridStyle = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minm
 
 const Student360 = () => {
     const { user } = useAuth();
+    const navigate = useNavigate();
+    const dashboardPath = user?.role === 'faculty' ? '/faculty-dashboard'
+        : user?.role === 'hod' ? '/hod-dashboard'
+        : '/student-dashboard';
     const isStaff = ['faculty', 'hod'].includes(user?.role);
     const ownEmail = user?.role === 'student' ? user.email : null;
 
@@ -111,6 +116,14 @@ const Student360 = () => {
 
     return (
         <div style={{ padding: '1.5rem', maxWidth: '1100px', margin: '0 auto' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+                <button
+                    type="button" onClick={() => navigate(dashboardPath)}
+                    style={{ padding: '0.4rem 0.85rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1', background: '#fff', fontWeight: 600, cursor: 'pointer', fontSize: '0.85rem' }}
+                >
+                    ← Back to Dashboard
+                </button>
+            </div>
             <h1 style={{ marginTop: 0, fontSize: '1.5rem' }}>Student 360° Profile</h1>
 
             {isStaff && (

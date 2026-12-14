@@ -610,6 +610,13 @@ const NavDrawer = ({ isOpen, onClose, facultyData, onLogout, navigate, onTrackHi
                             <span className="nav-drawer-desc" style={{ display: 'block' }}>View processed requests</span>
                         </span>
                     </button>
+                    <button className="nav-drawer-item" onClick={() => { onClose(); navigate('/student-360'); }}>
+                        <span className="nav-drawer-icon">👤</span>
+                        <span style={{ flex: 1 }}>
+                            <span className="nav-drawer-label" style={{ display: 'block' }}>Student 360°</span>
+                            <span className="nav-drawer-desc" style={{ display: 'block' }}>Complete profile of a student</span>
+                        </span>
+                    </button>
                 </div>
                 <div className="nav-drawer-logout">
                     <button className="nav-drawer-logout-btn" onClick={onLogout}>
