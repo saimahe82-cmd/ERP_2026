@@ -86,10 +86,11 @@ const Student360 = () => {
 
     const handleSave = async (e) => {
         e.preventDefault();
-        if (!data?.profile?.id || !form) return;
+        const profileId = data?.profile?.id || data?.profile?._id;
+        if (!profileId || !form) return;
         setNotice('');
         try {
-            await db.updateUser(data.profile.id, {
+            await db.updateUser(profileId, {
                 name: form.name, phone: form.phone, className: form.className,
                 section: form.section, admissionNo: form.admissionNo,
                 registerNo: form.registerNo, address: form.address,
