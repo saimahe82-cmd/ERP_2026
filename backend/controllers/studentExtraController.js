@@ -6,6 +6,11 @@ const ALLOWED_UPDATE_FIELDS = [
     'guardianName', 'guardianPhone', 'accommodation', 'vertical'
 ];
 
+// Admin-owned identity fields. Students can view them but must not be able to
+// overwrite them through the self-service profile endpoint. Staff keep their
+// existing edit access via the Student 360° / user endpoints.
+const OWNER_LOCKED_FIELDS = ['registerNo', 'year', 'department'];
+
 // Sensitive fields that only the record owner (the student themselves) can see
 const SENSITIVE_FIELDS = [
     'personalEmail', 'dob',
@@ -74,7 +79,8 @@ exports.updateExtra = async (req, res) => {
 
         const updates = {};
         const allowedFields = access.isOwner
-            ? Object.keys(StudentExtra.schema.paths).filter(k => !['_id', 'email', '__v', 'createdAt', 'updatedAt'].includes(k))
+            ? Object.keys(StudentExtra.schema.paths).filter(k =>
+                !['_id', 'email', '__v', 'createdAt', 'updatedAt', ...OWNER_LOCKED_FIELDS].includes(k))
             : ALLOWED_UPDATE_FIELDS;
 
         for (const key of allowedFields) {

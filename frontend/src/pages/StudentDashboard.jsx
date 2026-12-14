@@ -1139,7 +1139,13 @@ const MyDetailsView = ({ user, setActivePage }) => {
     const handleSave = async () => {
         setSaveError('');
         try {
-            await db.updateStudentExtra(user?.email, extra);
+            // Identity fields are set by the admin. Keep them visible but never
+            // send them back from the student's self-service form.
+            const payload = { ...extra };
+            delete payload.registerNo;
+            delete payload.year;
+            delete payload.department;
+            await db.updateStudentExtra(user?.email, payload);
             setSaved(true);
             setTimeout(() => setSaved(false), 3000);
         } catch (err) {
@@ -1200,7 +1206,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                     </button>
                     <div>
                         <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#0f172a', letterSpacing: '-0.02em' }}>My Details</h1>
-                        <p style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '1px' }}>Academic & personal profile — all fields editable</p>
+                        <p style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '1px' }}>Academic & personal profile — admin-set identity fields are read-only</p>
                     </div>
                 </div>
                 <button onClick={handleSave} style={{
@@ -1254,7 +1260,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 <DetailSection title="Personal Details" icon="fa-user-circle" color="var(--erp-accent)">
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 1.25rem' }}>
                         <Field label="Full Name" icon="fa-user" value={user?.name} readOnly />
-                        <Field label="Register Number" icon="fa-id-badge" value={extra.registerNo} onChange={v => updateExtra('registerNo', v)} />
+                        <Field label="Register Number" icon="fa-id-badge" value={user?.registerNo || extra.registerNo} readOnly />
                         <Field label="Email" icon="fa-envelope" value={user?.email} readOnly />
                         <Field label="Personal Email" icon="fa-envelope" type="tel" value={extra.personalEmail} onChange={v => updateExtra('personalEmail', v)} />
                         <Field label="Phone" icon="fa-phone" type="tel" value={extra.phone} onChange={v => updateExtra('phone', v)} />
