@@ -194,7 +194,11 @@ const FacultyList = () => {
                                 </thead>
                                 <tbody>
                                     {visibleStudents.map((student) => (
-                                        <tr key={student.id || student._id || student.email}>
+                                        <tr
+                                            key={student.id || student._id || student.email}
+                                            onClick={() => setSelected(student)}
+                                            style={{ cursor: 'pointer' }}
+                                        >
                                             <td style={{ ...tdStyle, fontWeight: 600, color: '#1e293b' }}>{student.name || '—'}</td>
                                             <td style={{ ...tdStyle, color: '#64748b' }}>{student.email}</td>
                                             <td style={{ ...tdStyle, color: '#334155' }}>{student.registerNo || '—'}</td>
