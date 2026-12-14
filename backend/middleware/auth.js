@@ -14,14 +14,17 @@ async function authMiddleware(req, res, next) {
 
     try {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        const user = await User.findById(decoded.id).select('tokenVersion').lean();
+        const user = await User.findById(decoded.id).select('tokenVersion role').lean();
         if (!user) {
             return res.status(401).json({ success: false, message: 'Token is not valid.' });
         }
         if ((decoded.tv || 0) !== (user.tokenVersion || 0)) {
             return res.status(401).json({ success: false, message: 'Token has been revoked. Please login again.' });
         }
-        req.user = decoded;
+        // Role comes from the database, not the token claim: if an account's
+        // role was changed after login, the stale claim must not lock the
+        // user out (or keep privileges they no longer have).
+        req.user = { ...decoded, role: user.role };
         next();
     } catch (err) {
         return res.status(401).json({ success: false, message: 'Token is not valid.' });

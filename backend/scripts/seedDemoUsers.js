@@ -140,10 +140,11 @@ async function connectLikeServer() {
             console.log(` ${verb.padEnd(8)} ${demo.role.padEnd(8)} ${demo.email}`);
         }
 
-        // Clear any lockout left over from earlier password guessing.
+        // Clear any lockout left over from earlier password guessing (both
+        // the legacy counter fields and the current per-IP failure list).
         await User.updateMany(
             { email: { $in: DEMO_USERS.map((u) => u.email.toLowerCase()) } },
-            { $set: { failedLoginAttempts: 0, lockUntil: null } }
+            { $set: { failedLoginAttempts: 0, lockUntil: null, loginFailures: [] } }
         );
 
         console.log(`\nDemo logins (department ${DEPARTMENT}):`);

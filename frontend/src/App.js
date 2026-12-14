@@ -13,6 +13,7 @@ import StudentLogin from './pages/StudentLogin';
 import StudentDashboard from './pages/StudentDashboard';
 import StaffDashboard from './pages/StaffDashboard';
 import FacultyDashboard from './pages/FacultyDashboard';
+import FacultyList from './pages/FacultyList';
 import HodDashboard from './pages/HodDashboard';
 import LeaveApplication from './pages/LeaveApplication';
 import ODApplication from './pages/ODApplication';
@@ -84,6 +85,11 @@ function App() {
                     <Route path="/faculty-dashboard" element={
                         <PrivateRoute roles={['faculty']}>
                             <FacultyDashboard />
+                        </PrivateRoute>
+                    } />
+                    <Route path="/faculty-list" element={
+                        <PrivateRoute roles={['faculty']}>
+                            <FacultyList />
                         </PrivateRoute>
                     } />
                     <Route path="/hod-dashboard" element={
