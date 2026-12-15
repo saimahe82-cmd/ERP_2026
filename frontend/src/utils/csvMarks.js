@@ -1,7 +1,7 @@
 // Minimal CSV reader for the marks-upload template (no new dependency).
 // Handles quoted fields, commas inside quotes, CRLF and a UTF-8 BOM.
 
-function parseRecords(text) {
+export function parseRecords(text) {
     const records = [];
     let row = [];
     let field = '';

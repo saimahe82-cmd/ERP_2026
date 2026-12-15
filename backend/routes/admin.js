@@ -219,6 +219,79 @@ router.post('/users', adminAuth, validate(schemas.adminCreateUser), async (req, 
 });
 
 // ============================================================
+// POST /api/admin/users/bulk — Create many users from a CSV upload
+// (admin only). Rows are validated with the same rules as single create;
+// valid rows are created, invalid/duplicate rows are reported back one by
+// one so the admin can fix just those lines and re-upload.
+// ============================================================
+const BULK_ROLES = ['student', 'faculty', 'hod', 'od_checker'];
+const BULK_OPTIONAL_FIELDS = ['department', 'registerNo', 'year', 'phone', 'parentPhone', 'accommodation',
+    'vertical', 'address', 'guardianName', 'guardianPhone', 'subject', 'className', 'section', 'admissionNo'];
+const BULK_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+router.post('/users/bulk', adminAuth, async (req, res) => {
+    try {
+        const rows = Array.isArray(req.body?.users) ? req.body.users : [];
+        if (!rows.length || rows.length > 500) {
+            return res.status(400).json({ success: false, message: 'Send between 1 and 500 user rows.' });
+        }
+
+        const text = (v) => (typeof v === 'string' ? v.trim() : v === undefined || v === null ? '' : String(v).trim());
+        const emails = rows.map((r) => text(r?.email).toLowerCase()).filter(Boolean);
+        const existing = emails.length
+            ? new Set((await User.find({ email: { $in: [...new Set(emails)] } }).select('email').lean()).map((u) => u.email))
+            : new Set();
+
+        const seenInFile = new Set();
+        const created = [];
+        const failed = [];
+
+        for (let i = 0; i < rows.length; i += 1) {
+            const row = rows[i] || {};
+            const rowNo = i + 2; // CSV line number including the header row
+            const fail = (email, reason) => failed.push({ row: rowNo, email: email || '', reason });
+            const name = text(row.name);
+            const email = text(row.email).toLowerCase();
+            const password = typeof row.password === 'string' ? row.password : '';
+            const role = text(row.role).toLowerCase();
+
+            if (!name || !email || !password || !role) { fail(email, 'Name, email, password and role are required.'); continue; }
+            if (!BULK_EMAIL_RE.test(email)) { fail(email, 'Invalid email address.'); continue; }
+            if (password.length < 8) { fail(email, 'Password must be at least 8 characters.'); continue; }
+            if (!BULK_ROLES.includes(role)) { fail(email, `Invalid role "${role}". Use student, faculty, hod or od_checker.`); continue; }
+            if (seenInFile.has(email)) { fail(email, 'Duplicate email within the uploaded file.'); continue; }
+            seenInFile.add(email);
+            if (existing.has(email)) { fail(email, 'An account with this email already exists.'); continue; }
+
+            const extra = {};
+            for (const key of BULK_OPTIONAL_FIELDS) {
+                const value = text(row[key]);
+                if (value) extra[key] = value;
+            }
+            const newUser = await User.create({
+                name,
+                email,
+                password: await bcrypt.hash(password, 10),
+                role,
+                ...extra,
+            });
+            created.push({ id: newUser._id, name: newUser.name, email: newUser.email, role: newUser.role });
+        }
+
+        res.json({
+            success: true,
+            created: created.length,
+            failed,
+            users: created,
+            message: `Created ${created.length} user(s); ${failed.length} row(s) failed.`,
+        });
+    } catch (err) {
+        console.error('Unhandled API error:', err);
+        res.status(500).json({ success: false, message: 'Internal server error.' });
+    }
+});
+
+// ============================================================
 // DELETE /api/admin/users/batch — Remove multiple users (admin only)
 // Must be registered before /users/:id, otherwise "batch" is
 // captured as an :id and rejected as an invalid ObjectId.

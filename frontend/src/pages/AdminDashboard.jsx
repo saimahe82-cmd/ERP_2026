@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAutoRefresh from '../hooks/useAutoRefresh';
+import { parseRecords, csvEscape } from '../utils/csvMarks';
 
 const API_BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:5000/api';
 
@@ -24,6 +25,10 @@ const AdminDashboard = () => {
     const [lastUpdated, setLastUpdated] = useState(null);
     const [error, setError] = useState('');
     const [showAddForm, setShowAddForm] = useState(false);
+    const [showBulkForm, setShowBulkForm] = useState(false);
+    const [bulkRows, setBulkRows] = useState(null);
+    const [bulkResult, setBulkResult] = useState(null);
+    const [bulkBusy, setBulkBusy] = useState(false);
     const [selectedUsers, setSelectedUsers] = useState(new Set());
     const [formRole, setFormRole] = useState('student');
     const navigate = useNavigate();
@@ -138,6 +143,77 @@ const AdminDashboard = () => {
             }
         } catch (err) {
             setError(err.message || 'Failed to create user.');
+        }
+    };
+
+    // ── Bulk add from CSV ──
+    // Columns: Name, Email, Password, Role (student/faculty/hod/od_checker),
+    // optional: Department, RegisterNo, Year, Phone, Subject, ClassName,
+    // Section, AdmissionNo. The server validates every row and reports
+    // per-row failures; valid rows are created.
+    const BULK_HEADERS = ['Name', 'Email', 'Password', 'Role', 'Department', 'RegisterNo', 'Year', 'Phone', 'Subject', 'ClassName', 'Section', 'AdmissionNo'];
+    const BULK_FIELD_MAP = {
+        name: 'name', fullname: 'name',
+        email: 'email', password: 'password', role: 'role',
+        department: 'department', registerno: 'registerNo', year: 'year',
+        phone: 'phone', subject: 'subject', classname: 'className', class: 'className',
+        section: 'section', admissionno: 'admissionNo', admissionnumber: 'admissionNo',
+    };
+
+    const handleBulkFile = async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        setBulkResult(null);
+        try {
+            const records = parseRecords(await file.text());
+            if (!records.length) throw new Error('The CSV file is empty.');
+            const headers = records[0].map((h) => String(h).trim().toLowerCase().replace(/\s+/g, ''));
+            const fields = headers.map((h) => BULK_FIELD_MAP[h]);
+            if (!fields.includes('email') || !fields.includes('password') || !fields.includes('role')) {
+                throw new Error('CSV needs Name, Email, Password and Role columns. Download the template below.');
+            }
+            const rows = records.slice(1).map((cells) => {
+                const row = {};
+                fields.forEach((field, idx) => { if (field) row[field] = String(cells[idx] ?? '').trim(); });
+                return row;
+            });
+            setBulkRows(rows);
+        } catch (err) {
+            setError(err.message || 'Could not read that CSV file.');
+        }
+    };
+
+    const handleDownloadBulkTemplate = () => {
+        const blob = new Blob([BULK_HEADERS.map(csvEscape).join(',')], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'users-template.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const handleBulkImport = async () => {
+        if (!bulkRows?.length) return;
+        setBulkBusy(true);
+        setBulkResult(null);
+        try {
+            const data = await apiFetch('/admin/users/bulk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ users: bulkRows }),
+            });
+            const lines = [`Created ${data.created ?? 0} user(s).`];
+            for (const f of data.failed || []) lines.push(`Row ${f.row} (${f.email || 'no email'}): ${f.reason}`);
+            setBulkResult(lines);
+            setBulkRows(null);
+            setSelectedUsers(new Set());
+            loadData(true);
+        } catch (err) {
+            setError(err.message || 'Bulk import failed.');
+        } finally {
+            setBulkBusy(false);
         }
     };
 
@@ -370,13 +446,22 @@ const AdminDashboard = () => {
             <section className="erp-admin-card" aria-labelledby="add-user-title">
                 <div className="erp-admin-card__head">
                     <h2 className="erp-admin-card__title" id="add-user-title">Add a new user</h2>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                        type="button"
+                        className={`erp-btn ${showBulkForm ? 'erp-btn--ghost' : ''}`}
+                        onClick={() => { setShowBulkForm(!showBulkForm); if (!showBulkForm) setShowAddForm(false); }}
+                    >
+                        {showBulkForm ? 'Hide bulk add' : <><i className="fas fa-file-csv" aria-hidden="true" /> Bulk add (CSV)</>}
+                    </button>
                     <button
                         type="button"
                         className={`erp-btn ${showAddForm ? 'erp-btn--ghost' : 'erp-btn--accent'}`}
-                        onClick={() => setShowAddForm(!showAddForm)}
+                        onClick={() => { setShowAddForm(!showAddForm); if (!showAddForm) setShowBulkForm(false); }}
                     >
                         {showAddForm ? 'Hide form' : <><i className="fas fa-plus" aria-hidden="true" /> Add user</>}
                     </button>
+                </div>
                 </div>
                 {showAddForm && (
                     <div className="erp-admin-card__body">
@@ -435,6 +520,42 @@ const AdminDashboard = () => {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                )}
+                {showBulkForm && (
+                    <div className="erp-admin-card__body">
+                        <p style={{ marginTop: 0, color: '#64748b', fontSize: '0.875rem' }}>
+                            Upload a CSV with columns <strong>Name, Email, Password, Role</strong> and optional
+                            Department, RegisterNo, Year, Phone, Subject, ClassName, Section, AdmissionNo.
+                            Role must be student, faculty, hod or od_checker. Valid rows are created;
+                            failed rows are reported back by line number.
+                        </p>
+                        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                            <button type="button" className="erp-btn erp-btn--ghost" onClick={handleDownloadBulkTemplate}>
+                                <i className="fas fa-download" aria-hidden="true" /> Download CSV template
+                            </button>
+                            <label className="erp-btn erp-btn--accent" style={{ cursor: 'pointer' }}>
+                                <i className="fas fa-upload" aria-hidden="true" /> Choose CSV file
+                                <input type="file" accept=".csv,text/csv" hidden onChange={handleBulkFile} />
+                            </label>
+                            {bulkRows && (
+                                <button type="button" className="erp-btn erp-btn--primary" onClick={handleBulkImport} disabled={bulkBusy}>
+                                    {bulkBusy ? 'Importing…' : `Import ${bulkRows.length} user(s)`}
+                                </button>
+                            )}
+                        </div>
+                        {bulkRows && (
+                            <p style={{ color: '#475569', fontSize: '0.875rem', marginBottom: 0 }}>
+                                {bulkRows.length} row(s) ready. The server checks duplicates and roles before creating anything.
+                            </p>
+                        )}
+                        {bulkResult && (
+                            <div style={{ marginTop: '0.75rem' }}>
+                                {bulkResult.map((line, idx) => (
+                                    <div key={idx} style={{ fontSize: '0.875rem', color: idx === 0 ? '#059669' : '#b45309', fontWeight: idx === 0 ? 600 : 400 }}>{line}</div>
+                                ))}
+                            </div>
+                        )}
                     </div>
                 )}
             </section>
