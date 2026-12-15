@@ -9,7 +9,7 @@ import logo from '../assets/nec-logo.jpeg';
 import './HodDashboard.css';
 
 const HodDashboard = () => {
-    const { user, logout } = useAuth();
+    const { user, logout, refreshUser } = useAuth();
     const navigate = useNavigate();
     const [activePage, setActivePage] = useState('dashboard');
     const [modalOpen, setModalOpen] = useState(false);
@@ -37,6 +37,18 @@ const HodDashboard = () => {
     const [facultyListAll, setFacultyListAll] = useState([]);
     const [selectedUser, setSelectedUser] = useState(null);
     const [showDetailModal, setShowDetailModal] = useState(false);
+
+    // HOD profile page. The form starts empty (the HOD fills in the name,
+    // work email, personal email and phone); department is autofilled from
+    // the signed-in user and stays read-only.
+    const [profile, setProfile] = useState({
+        name: '',
+        email: '',
+        personalEmail: '',
+        phone: '',
+        department: user?.department || '',
+    });
+    const [profileSaving, setProfileSaving] = useState(false);
 
     const loadRequests = useCallback(async () => {
         try {
@@ -105,6 +117,28 @@ const HodDashboard = () => {
         alert(msg);
     };
 
+    const saveProfile = async () => {
+        if (!user?._id && !user?.id) {
+            showNotification('You are not signed in.');
+            return;
+        }
+        setProfileSaving(true);
+        try {
+            await db.updateUser(user._id || user.id, {
+                name: profile.name,
+                email: profile.email,
+                phone: profile.phone,
+                personalEmail: profile.personalEmail,
+            });
+            await refreshUser();
+            showNotification('Profile saved.');
+        } catch (err) {
+            showNotification(`Could not save the profile: ${err.message}`);
+        } finally {
+            setProfileSaving(false);
+        }
+    };
+
     const openUserDetail = (user) => {
         setSelectedUser(user);
         setShowDetailModal(true);
@@ -118,7 +152,7 @@ const HodDashboard = () => {
     const downloadList = () => {
         const list = listType === 'student' ? studentList : facultyListAll;
         if (!list || list.length === 0) {
-            showNotification('⚠️ No data to download.');
+            showNotification('No data to download.');
             return;
         }
 
@@ -164,7 +198,7 @@ const HodDashboard = () => {
                 generatedBy: user?.name,
             });
         } catch (err) {
-            showNotification(`❌ Could not generate the PDF: ${err.message}`);
+            showNotification(`Could not generate the PDF: ${err.message}`);
         }
     };
 
@@ -267,6 +301,13 @@ const HodDashboard = () => {
                             <line x1="9" y1="21" x2="9" y2="21" />
                         </svg>
                         List
+                    </button>
+                    <button className={activePage === 'profile' ? 'active' : ''} onClick={() => setActivePage('profile')}>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                        Profile
                     </button>
                     <button onClick={() => navigate('/student-360')}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -758,6 +799,7 @@ const HodDashboard = () => {
                     </div>
                 </div>
             )}
+
                 </div>
             </div>
 

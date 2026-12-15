@@ -68,11 +68,11 @@ const getExtra = async (email) => {
 ───────────────────────────────────────────────────────────── */
 const getStatusConfig = (status) => {
     const config = {
-        approved: { label: 'Approved', color: '#10b981', bg: '#dcfce7', icon: '✅' },
-        rejected: { label: 'Rejected', color: '#ef4444', bg: '#fee2e2', icon: '❌' },
-        pending: { label: 'Pending', color: '#f59e0b', bg: '#fef3c7', icon: '⏳' },
+        approved: { label: 'Approved', color: '#10b981', bg: '#dcfce7', icon: 'fa-check' },
+        rejected: { label: 'Rejected', color: '#ef4444', bg: '#fee2e2', icon: 'fa-xmark' },
+        pending: { label: 'Pending', color: '#f59e0b', bg: '#fef3c7', icon: 'fa-clock' },
     };
-    return config[status] || { label: status, color: '#64748b', bg: '#f1f5f9', icon: '•' };
+    return config[status] || { label: status, color: '#64748b', bg: '#f1f5f9', icon: 'fa-circle' };
 };
 
 const formatDate = (dateStr) => {
@@ -167,7 +167,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                         <i className="fas fa-file-alt" style={{ fontSize: '1.25rem', color: '#1f4ed8' }}></i>
                         <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem', fontWeight: 700 }}>Request Details</h2>
                     </div>
-                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#e2e8f0', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '1rem' }}>✕</button>
+                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#e2e8f0', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '1rem' }}><i className="fas fa-xmark" aria-hidden="true" /></button>
                 </div>
 
                 <div style={{ padding: '1.75rem' }}>
@@ -189,7 +189,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                         <div style={{ textAlign: 'right' }}>
                             <p style={{ margin: '0 0 0.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Status</p>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: statusConfig.bg, color: statusConfig.color, borderRadius: '0.75rem', fontSize: '0.875rem', fontWeight: 700 }}>
-                                {statusConfig.icon} {statusConfig.label}
+                                <i className={`fas ${statusConfig.icon}`} aria-hidden="true" /> {statusConfig.label}
                             </span>
                             {request.rejectionReason && (
                                 <div style={{ marginTop: '0.5rem', color: '#ef4444', fontSize: '0.875rem' }}>
@@ -350,7 +350,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                                     <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem', fontWeight: 600 }}>Uploaded Proof</p>
                                     {odLocation && (
                                         <a href={`https://www.google.com/maps/search/?api=1&query=${odLocation.lat},${odLocation.lng}`} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', marginTop: '0.25rem', color: '#2563eb', textDecoration: 'none', fontSize: '0.875rem', fontWeight: 600 }}>
-                                            📍 View Location
+                                            <i className="fas fa-location-dot" aria-hidden="true" /> View location
                                         </a>
                                     )}
                                 </div>
@@ -393,7 +393,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                                     border: 'none', borderRadius: '0.75rem', fontWeight: 700, cursor: isLoading ? 'not-allowed' : 'pointer',
                                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
                                 }}>
-                                    {isLoading ? <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 6v6M12 12v6"/></svg></span> : <span>✅ Approve Request</span>}
+                                    {isLoading ? <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M12 6v6M12 12v6"/></svg></span> : <span>Approve Request</span>}
                                 </button>
                             </>
                         )}
@@ -469,7 +469,7 @@ const StudentProfileModal = ({ student, onClose, onDownloadPDF }) => {
                             <p style={{ margin: '0.125rem 0 0', color: '#64748b', fontSize: '0.875rem' }}>{student.email}</p>
                         </div>
                     </div>
-                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#e2e8f0', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '1rem' }}>✕</button>
+                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#e2e8f0', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '1rem' }}><i className="fas fa-xmark" aria-hidden="true" /></button>
                 </div>
 
                 <div style={{ padding: '1.75rem' }}>
@@ -730,7 +730,7 @@ const FacultyDashboard = () => {
         if (user) setFacultyData({ name: user.name || 'Faculty Name', email: user.email || 'faculty@example.com', subject: user.subject || 'Subject', avatar: (user.name || 'F').charAt(0).toUpperCase() });
         (async () => { await loadData(); })();
         const msg = new URLSearchParams(location.search).get('message');
-        if (msg) { showNotification(`✅ ${msg}`); navigate('/faculty-dashboard', { replace: true }); }
+        if (msg) { showNotification(`${msg}`); navigate('/faculty-dashboard', { replace: true }); }
     }, [user, loadData, location.search, navigate]);
     useAutoRefresh(loadData, 120000);
 
@@ -773,10 +773,10 @@ const FacultyDashboard = () => {
     const handleApprove = async (id, name) => {
         try {
             await leaveService.facultyApproveLocal(id);
-            showNotification(`✅ Approved for ${name}`);
+            showNotification(`Approved for ${name}`);
             await loadData();
         } catch (err) {
-            showNotification(`❌ Failed to approve: ${err.message}`);
+            showNotification(`Failed to approve: ${err.message}`);
         }
     };
 
@@ -785,10 +785,10 @@ const FacultyDashboard = () => {
     const handleForward = async (id, name) => {
         const result = await leaveService.facultyForwardToHod(id);
         if (!result.success) {
-            showNotification(`❌ Failed to forward: ${result.message}`);
+            showNotification(`Failed to forward: ${result.message}`);
             throw new Error(result.message);
         }
-        showNotification(`📤 Forwarded ${name}'s request to the next approver`);
+        showNotification(`Forwarded ${name}'s request to the next approver`);
         await loadData();
     };
 
@@ -798,16 +798,16 @@ const FacultyDashboard = () => {
         if (reason) {
             try {
                 await leaveService.facultyReject(id, reason);
-                showNotification(`❌ Rejected for ${name}`);
+                showNotification(`Rejected for ${name}`);
                 await loadData();
             } catch (err) {
-                showNotification(`❌ Failed: ${err.message}`);
+                showNotification(`Failed: ${err.message}`);
             }
             return;
         }
         setActionModal({
             isOpen: true, title: 'Reject Request', message: `Reason for rejecting ${name}'s request:`, placeholder: 'e.g., Incomplete documentation', type: 'input',
-            onConfirm: async (reason) => { if (!reason) return; try { await leaveService.facultyReject(id, reason); showNotification(`❌ Rejected for ${name}`); await loadData(); } catch (err) { showNotification(`❌ Failed: ${err.message}`); } }
+            onConfirm: async (reason) => { if (!reason) return; try { await leaveService.facultyReject(id, reason); showNotification(`Rejected for ${name}`); await loadData(); } catch (err) { showNotification(`Failed: ${err.message}`); } }
         });
     };
 
@@ -818,11 +818,11 @@ const FacultyDashboard = () => {
             for (const id of selectedRequestIds) {
                 await leaveService.facultyApproveLocal(id);
             }
-            showNotification(`✅ Approved ${selectedRequestIds.size} request(s)`);
+            showNotification(`Approved ${selectedRequestIds.size} request(s)`);
             setSelectedRequestIds(new Set());
             await loadData();
         } catch (err) {
-            showNotification(`❌ Bulk approve failed: ${err.message}`);
+            showNotification(`Bulk approve failed: ${err.message}`);
         }
     };
 
@@ -834,11 +834,11 @@ const FacultyDashboard = () => {
             for (const id of selectedRequestIds) {
                 await leaveService.facultyReject(id, reason);
             }
-            showNotification(`❌ Rejected ${selectedRequestIds.size} request(s)`);
+            showNotification(`Rejected ${selectedRequestIds.size} request(s)`);
             setSelectedRequestIds(new Set());
             await loadData();
         } catch (err) {
-            showNotification(`❌ Bulk reject failed: ${err.message}`);
+            showNotification(`Bulk reject failed: ${err.message}`);
         }
     };
 
@@ -865,7 +865,7 @@ const FacultyDashboard = () => {
     const addStudent = type => { setAddType(type); setIsAddStudentOpen(true); setIsStudentDetailsOpen(false); };
 
     const generateBulkPDF = async (list, title) => {
-        if (!list?.length) { showNotification(`⚠️ No ${title.toLowerCase()} to download.`); return; }
+        if (!list?.length) { showNotification(`No ${title.toLowerCase()} to download.`); return; }
         const doc = new jsPDF('l', 'mm', 'a4');
         doc.setFillColor(41, 128, 185); doc.rect(0, 0, 297, 40, 'F');
         doc.setTextColor(255, 255, 255); doc.setFontSize(22);
@@ -889,7 +889,7 @@ const FacultyDashboard = () => {
         try {
             const allUsers = await db.getUsers();
             const s = allUsers.find(u => u.email === email && u.role === 'student');
-            if (!s) { showNotification('⚠️ Student not found.'); return; }
+            if (!s) { showNotification('Student not found.'); return; }
             const [extra, requests] = await Promise.all([
                 db.getStudentExtra(email).catch(() => null),
                 leaveService.getAllRequests().catch(() => []),
@@ -902,24 +902,24 @@ const FacultyDashboard = () => {
             });
             setIsStudentDetailsOpen(false);
         } catch (err) {
-            showNotification(`❌ Could not generate the PDF: ${err.message}`);
+            showNotification(`Could not generate the PDF: ${err.message}`);
         }
     };
 
     const removeStudent = async type => {
         const fu = await db.getUserByEmail(user.email); if (!fu) return;
         const list = type === 'proctee' ? (fu.proctees || []) : (fu.students || []);
-        if (!list.length) { showNotification(`⚠️ No ${type}s to remove.`); return; }
+        if (!list.length) { showNotification(`No ${type}s to remove.`); return; }
         setActionModal({
             isOpen: true, title: `Remove ${type === 'proctee' ? 'Proctee' : 'Student'}`, message: `Enter the exact Mail ID of the ${type} to remove:`, placeholder: 'student@college.edu', type: 'input',
             onConfirm: async sEmail => {
                 const targetEmail = sEmail?.trim().toLowerCase();
                 if (!targetEmail) return;
                 const filtered = list.filter(e => e.toLowerCase() !== targetEmail);
-                if (filtered.length === list.length) { showNotification(`⚠️ "${sEmail}" not found in your list.`); return; }
+                if (filtered.length === list.length) { showNotification(`"${sEmail}" not found in your list.`); return; }
                 if (type === 'proctee') { await db.updateUser(fu.id, { proctees: filtered }); setProctees(filtered); }
                 else { await db.updateUser(fu.id, { students: filtered }); setStudents(filtered); }
-                showNotification(`🗑️ ${sEmail} removed.`);
+                showNotification(`${sEmail} removed.`);
                 setIsStudentDetailsOpen(false);
                 loadData();
             }
@@ -928,8 +928,8 @@ const FacultyDashboard = () => {
 
     const getStatusBadge = status => {
         if (!status) return <span className="status-badge status-pending">⏳ Pending</span>;
-        if (status === 'approved') return <span className="status-badge status-approved">✅ Approved</span>;
-        if (status === 'rejected') return <span className="status-badge status-rejected">❌ Rejected</span>;
+        if (status === 'approved') return <span className="status-badge status-approved">Approved</span>;
+        if (status === 'rejected') return <span className="status-badge status-rejected">Rejected</span>;
         return <span className="status-badge status-pending">⏳ Pending</span>;
     };
 
@@ -969,7 +969,7 @@ const FacultyDashboard = () => {
             <AddStudentModal isOpen={isAddStudentOpen} onClose={() => { setIsAddStudentOpen(false); setIsStudentDetailsOpen(true); }} onSuccess={msg => { loadData(); showNotification(msg); setIsStudentDetailsOpen(true); }} type={addType} facultyEmail={user?.email} />
             <ActionModal {...actionModal} onClose={() => setActionModal(p => ({ ...p, isOpen: false }))} />
             <ActionModal isOpen={isStatsOpen} onClose={() => setIsStatsOpen(false)} onConfirm={() => setIsStatsOpen(false)} title="Dashboard Notifications" type="info"
-                message={`You have ${pendingRequests.length} pending requests and ${approvedCount} approved.${overdueProofs.length > 0 ? `\n\n⚠️ ${overdueProofs.length} students missing OD proofs.` : ''}`} />
+                message={`You have ${pendingRequests.length} pending requests and ${approvedCount} approved.${overdueProofs.length > 0 ? `\n\n${overdueProofs.length} students missing OD proofs.` : ''}`} />
 
             {/* Request Detail Modal */}
             {showRequestDetail && selectedRequest && (
@@ -1014,7 +1014,7 @@ const FacultyDashboard = () => {
                             {(pendingRequests.length > 0 || overdueProofs.length > 0) && <span className="notification-dot" style={{ background: overdueProofs.length > 0 ? '#ef4444' : '#fbbf24' }}></span>}
                         </button>
 
-                        {/* ☰ Hamburger menu */}
+                        {/* Hamburger menu */}
                         <button
                             className="nav-menu-btn"
                             onClick={() => setIsNavOpen(true)}
@@ -1244,7 +1244,7 @@ const FacultyDashboard = () => {
                                 <tbody>
                                     {paginatedRequests.length === 0 ?
                                         <tr><td colSpan="8" style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '3rem' }}>
-                                            <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>📭</div>
+                                            <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}><i className="fas fa-inbox" aria-hidden="true" /></div>
                                             <p style={{ margin: 0, color: '#334155', fontWeight: 600 }}>{filteredRequests.length === 0 ? 'No pending requests. Approved and rejected requests are under Track Leave History.' : 'No requests match your filters.'}</p>
                                         </td></tr>
                                         : paginatedRequests.map(req => {
@@ -1295,7 +1295,7 @@ const FacultyDashboard = () => {
                                                     <td className="td-muted" style={{ padding: '0.75rem 1rem' }}>{formatDate(req.toDate)}</td>
                                                     <td style={{ padding: '0.75rem 1rem' }}>
                                                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.25rem 0.6rem', background: sc.bg, color: sc.color, borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 700 }}>
-                                                            {sc.icon} {sc.label}
+                                                            <i className={`fas ${sc.icon}`} aria-hidden="true" /> {sc.label}
                                                         </span>
                                                     </td>
                                                     <td style={{ padding: '0.75rem 1rem' }}>
@@ -1383,14 +1383,14 @@ const FacultyDashboard = () => {
                 {selectedProof && (
                     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(4px)', animation: 'fadeIn .2s ease' }} onClick={() => setSelectedProof(null)}>
                         <div style={{ background: '#fff', padding: '1.5rem', borderRadius: '1rem', maxWidth: '500px', width: '90%', position: 'relative', boxShadow: '0 20px 25px -5px rgba(0,0,0,.1)' }} onClick={e => e.stopPropagation()}>
-                            <button onClick={() => setSelectedProof(null)} style={{ position: 'absolute', top: '1rem', right: '1rem', background: '#f1f5f9', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>✕</button>
+                            <button onClick={() => setSelectedProof(null)} style={{ position: 'absolute', top: '1rem', right: '1rem', background: '#f1f5f9', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}><i className="fas fa-xmark" aria-hidden="true" /></button>
                             <h3 style={{ marginBottom: '.5rem', color: '#0f172a' }}>OD Verification Proof</h3>
                             <p style={{ fontSize: '.875rem', color: '#64748b', marginBottom: '1.5rem' }}>Submitted by <strong>{selectedProof.student}</strong> on {new Date(selectedProof.date).toLocaleString()}</p>
                             <div style={{ background: '#f8fafc', borderRadius: '.75rem', overflow: 'hidden', border: '1px solid #e2e8f0', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '200px' }}>
                                 <img src={selectedProof.img} alt="OD Proof" style={{ maxWidth: '100%', maxHeight: '400px', objectFit: 'contain' }} />
                             </div>
                             <div style={{ display: 'flex', gap: '1rem' }}>
-                                <a href={`https://www.google.com/maps/search/?api=1&query=${selectedProof.loc?.lat},${selectedProof.loc?.lng}`} target="_blank" rel="noopener noreferrer" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem', padding: '.75rem', borderRadius: '.5rem', background: '#eff6ff', color: '#2563eb', textDecoration: 'none', fontWeight: 600, fontSize: '.875rem' }}>📍 View Location</a>
+                                <a href={`https://www.google.com/maps/search/?api=1&query=${selectedProof.loc?.lat},${selectedProof.loc?.lng}`} target="_blank" rel="noopener noreferrer" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem', padding: '.75rem', borderRadius: '.5rem', background: '#eff6ff', color: '#2563eb', textDecoration: 'none', fontWeight: 600, fontSize: '.875rem' }}><i className="fas fa-location-dot" aria-hidden="true" /> View location</a>
                                 <button onClick={() => setSelectedProof(null)} style={{ flex: 1, padding: '.75rem', borderRadius: '.5rem', border: '1px solid #e2e8f0', background: '#fff', color: '#475569', fontWeight: 600, fontSize: '.875rem', cursor: 'pointer' }}>Close</button>
                             </div>
                         </div>
@@ -1411,7 +1411,7 @@ const StudentDetailsModal = ({ isOpen, onClose, proctees, students, onAddStudent
             <div style={{ background: '#fff', borderRadius: '1rem', width: '90%', maxWidth: '800px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0,0,0,.25)', animation: 'slideUp 0.3s ease' }} onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9' }}>
                     <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem', fontWeight: 700 }}>Student Details</h2>
-                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>✕</button>
+                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}><i className="fas fa-xmark" aria-hidden="true" /></button>
                 </div>
                 <div style={{ padding: '1.5rem' }}>
                     <p style={{ color: '#64748b', fontSize: '0.875rem' }}>Manage your proctees and students. Download bulk PDF lists.</p>
@@ -1438,10 +1438,10 @@ const StudentDetailsModal = ({ isOpen, onClose, proctees, students, onAddStudent
                     </div>
                     <div style={{ marginTop: '1.5rem', display: 'flex', gap: '0.75rem' }}>
                         <button onClick={() => { onClose(); onDownloadPDF(proctees, 'Proctees List'); }} style={{ padding: '0.6rem 1.25rem', background: '#1e3a8a', color: '#fff', border: 'none', borderRadius: '0.75rem', fontWeight: 600, cursor: 'pointer', fontSize: '0.875rem' }}>
-                            📄 Download Proctees PDF
+                            <i className="fas fa-file-pdf" aria-hidden="true" /> Download proctees PDF
                         </button>
                         <button onClick={() => { onClose(); onDownloadPDF(students, 'Students List'); }} style={{ padding: '0.6rem 1.25rem', background: '#1e3a8a', color: '#fff', border: 'none', borderRadius: '0.75rem', fontWeight: 600, cursor: 'pointer', fontSize: '0.875rem' }}>
-                            📄 Download Students PDF
+                            <i className="fas fa-file-pdf" aria-hidden="true" /> Download students PDF
                         </button>
                     </div>
                 </div>
@@ -1489,12 +1489,12 @@ const MyMenteesModal = ({ isOpen, onClose, facultyEmail, onViewStudent }) => {
             <div style={{ background: '#fff', borderRadius: '1rem', width: '90%', maxWidth: '700px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0,0,0,.25)', animation: 'slideUp 0.3s ease' }} onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9' }}>
                     <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem', fontWeight: 700 }}>My Mentees</h2>
-                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>✕</button>
+                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}><i className="fas fa-xmark" aria-hidden="true" /></button>
                 </div>
                 <div style={{ padding: '1.75rem' }}>
                     {mentees.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                            <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>👥</div>
+                            <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}><i className="fas fa-users" aria-hidden="true" /></div>
                             <p style={{ margin: 0, color: '#334155', fontWeight: 600 }}>No mentees found</p>
                             <p style={{ margin: '0.5rem 0 0', color: '#64748b', fontSize: '0.875rem' }}>No proctees assigned to you yet.</p>
                         </div>
@@ -1581,7 +1581,7 @@ const LeaveHistoryModal = ({ isOpen, onClose, proctees, students, onViewStudent 
             <div style={{ background: '#fff', borderRadius: '1rem', width: '90%', maxWidth: '900px', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0,0,0,.25)', animation: 'slideUp 0.3s ease' }} onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9' }}>
                     <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem', fontWeight: 700 }}>Track Leave History</h2>
-                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>✕</button>
+                    <button onClick={onClose} style={{ width: '32px', height: '32px', border: 'none', background: '#f1f5f9', borderRadius: '0.5rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}><i className="fas fa-xmark" aria-hidden="true" /></button>
                 </div>
                 <div style={{ padding: '1.75rem' }}>
                     <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem' }}>
@@ -1606,7 +1606,7 @@ const LeaveHistoryModal = ({ isOpen, onClose, proctees, students, onViewStudent 
                     </div>
                     {filteredRequests.length === 0 ? (
                         <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8' }}>
-                            <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}>📭</div>
+                            <div style={{ fontSize: '3rem', marginBottom: '1rem', display: 'block', opacity: 0.5 }}><i className="fas fa-inbox" aria-hidden="true" /></div>
                             <p style={{ margin: 0, color: '#334155', fontWeight: 600 }}>No leave history found.</p>
                         </div>
                     ) : (
@@ -1629,7 +1629,7 @@ const LeaveHistoryModal = ({ isOpen, onClose, proctees, students, onViewStudent 
                                                 <td style={{ padding: '0.75rem', color: '#64748b', fontSize: '0.8125rem' }}>{formatDate(r.fromDate)} to {formatDate(r.toDate)}</td>
                                                 <td style={{ padding: '0.75rem' }}>
                                                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.2rem 0.6rem', background: sc.bg, color: sc.color, borderRadius: '0.5rem', fontSize: '0.75rem', fontWeight: 600 }}>
-                                                        {sc.icon} {sc.label}
+                                                        <i className={`fas ${sc.icon}`} aria-hidden="true" /> {sc.label}
                                                     </span>
                                                 </td>
                                                 <td style={{ padding: '0.75rem' }}>

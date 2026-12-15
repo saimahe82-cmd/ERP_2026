@@ -90,7 +90,7 @@
     border-radius: 1rem;
     border: 1px solid var(--slate-200);
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 /* Faculty Info Card */
@@ -106,13 +106,13 @@
     width: 64px;
     height: 64px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), var(--secondary));
+    background: var(--primary);
     display: flex;
     align-items: center;
     justify-content: center;
     color: #fff;
     font-size: 1.5rem;
-    font-weight: 800;
+    font-weight: 600;
     flex-shrink: 0;
 }
 
@@ -122,7 +122,7 @@
 
 .faculty-name {
     font-size: 1.5rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--slate-900);
     margin: 0 0 0.25rem;
 }
@@ -182,7 +182,7 @@
 
 .stat-value {
     font-size: 1.875rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--slate-900);
     margin: 0;
     line-height: 1;
@@ -307,7 +307,7 @@ td {
     font-size: 0.8125rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
     margin-right: 0.5rem;
 }
 
@@ -325,7 +325,7 @@ td {
     font-size: 0.8125rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .btn-reject:hover {
@@ -367,7 +367,7 @@ td {
 }
 
 .sd-btn-save {
-    background: linear-gradient(135deg, #1e40af, var(--secondary));
+    background: var(--primary);
     color: #fff;
     border: none;
     border-radius: .6rem;
@@ -375,7 +375,7 @@ td {
     font-size: .82rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all .2s;
+    transition: background-color .2s, border-color .2s, color .2s, opacity .2s;
 }
 
 .sd-btn-save:hover {
@@ -437,7 +437,7 @@ td {
     padding: 1rem;
     cursor: pointer;
     text-align: left;
-    transition: all .2s;
+    transition: background-color .2s, border-color .2s, color .2s, opacity .2s;
     width: 100%;
 }
 
@@ -553,7 +553,7 @@ td {
     display: flex;
     align-items: center;
     gap: .3rem;
-    transition: all .2s;
+    transition: background-color .2s, border-color .2s, color .2s, opacity .2s;
     white-space: nowrap;
 }
 
@@ -742,7 +742,7 @@ td {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    transition: all .2s;
+    transition: background-color .2s, border-color .2s, color .2s, opacity .2s;
 }
 
 .nav-menu-btn:hover {
@@ -755,7 +755,7 @@ td {
     width: 18px;
     height: 2px;
     border-radius: 2px;
-    transition: all .2s;
+    transition: background-color .2s, border-color .2s, color .2s, opacity .2s;
 }
 
 /* Badges */
@@ -791,7 +791,7 @@ td {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .icon-btn:hover {
@@ -848,7 +848,7 @@ td {
 .lh-modal-title {
     margin: 0;
     font-size: 1.25rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--slate-900);
     display: flex;
     align-items: center;
@@ -866,7 +866,7 @@ td {
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .lh-close-btn:hover {
@@ -903,7 +903,7 @@ td {
 }
 
 .lh-cal-month {
-    font-weight: 800;
+    font-weight: 600;
     font-size: 1rem;
     color: var(--slate-800);
 }
@@ -924,7 +924,7 @@ td {
     align-items: center;
     justify-content: center;
     color: var(--slate-600);
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .lh-cal-btn:hover {
@@ -956,7 +956,7 @@ td {
     font-weight: 600;
     border-radius: 8px;
     cursor: pointer;
-    transition: all 0.15s;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
     position: relative;
 }
 
@@ -966,7 +966,7 @@ td {
 
 .lh-cal-day.today {
     color: var(--secondary);
-    font-weight: 800;
+    font-weight: 600;
 }
 
 .lh-cal-day.selected {
@@ -1004,7 +1004,7 @@ td {
     font-size: 0.82rem;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .lh-filter-btn:hover {
@@ -1038,7 +1038,7 @@ td {
     margin-bottom: 0.75rem;
     display: flex;
     gap: 1rem;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 .lh-student-card:hover {
@@ -1054,7 +1054,7 @@ td {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--primary);
     flex-shrink: 0;
 }
