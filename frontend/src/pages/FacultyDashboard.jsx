@@ -174,9 +174,9 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                     {/* Request Header */}
                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1.5rem', marginBottom: '1.5rem' }}>
                         <div>
-                            <p style={{ margin: '0 0 0.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Student</p>
+                            <p style={{ margin: '0 0 0.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', }}>Student</p>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg,#1e3a8a 0%,#0ea5e9 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '1rem', flexShrink: 0 }}>
+                                <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#1e3a8a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '1rem', flexShrink: 0 }}>
                                     {request.studentName?.charAt(0).toUpperCase()}
                                 </div>
                                 <div>
@@ -187,7 +187,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                             </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                            <p style={{ margin: '0 0 0.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Status</p>
+                            <p style={{ margin: '0 0 0.25rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', }}>Status</p>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem 1rem', background: statusConfig.bg, color: statusConfig.color, borderRadius: '0.75rem', fontSize: '0.875rem', fontWeight: 700 }}>
                                 <i className={`fas ${statusConfig.icon}`} aria-hidden="true" /> {statusConfig.label}
                             </span>
@@ -202,34 +202,34 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                     {/* Request Info Grid */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Type</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Type</p>
                             <p style={{ margin: 0, color: '#1e293b', fontSize: '0.9375rem' }}>{request.type}</p>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Leave Type</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Leave Type</p>
                             <p style={{ margin: 0, color: '#1e293b', fontSize: '0.9375rem' }}>{request.leaveType}</p>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Duration</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Duration</p>
                             <p style={{ margin: 0, color: '#1e293b', fontSize: '0.9375rem', fontWeight: 700 }}>{getDuration(request.fromDate, request.toDate)}</p>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>From Date</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>From Date</p>
                             <p style={{ margin: 0, color: '#1e293b', fontSize: '0.9375rem' }}>{formatDate(request.fromDate)}</p>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>To Date</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>To Date</p>
                             <p style={{ margin: 0, color: '#1e293b', fontSize: '0.9375rem' }}>{formatDate(request.toDate)}</p>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Applied On</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Applied On</p>
                             <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{formatDateTime(request.appliedAt)}</p>
                         </div>
                     </div>
 
                     {/* Reason */}
                     <div style={{ marginBottom: '1.5rem' }}>
-                        <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Reason</p>
+                        <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Reason</p>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', minHeight: '80px', display: 'flex', alignItems: 'center' }}>
                             <p style={{ margin: 0, color: '#334155', fontSize: '0.9375rem', lineHeight: 1.5 }}>{request.reason}</p>
                         </div>
@@ -262,7 +262,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
 
                         return (
                             <div style={{ marginBottom: '1.5rem' }}>
-                                <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>R&amp;D Details</p>
+                                <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>R&amp;D Details</p>
                                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
                                     {request.activityType && (
                                         <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.25rem 0', fontSize: '0.875rem' }}>
@@ -284,7 +284,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                     {/* Attachments (order copy / R&D proof) */}
                     {(request.orderCopy || request.document) && (
                         <div style={{ marginBottom: '1.5rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Attachments</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Attachments</p>
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
                                 {request.orderCopy && (
                                     <button
@@ -311,10 +311,10 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                     {/* Proctor / Class Faculty Info */}
                     {(request.proctorEmail || request.classFacultyEmail) && (
                         <div style={{ marginBottom: '1.5rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Approval Chain</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Approval Chain</p>
                             <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'start' }}>
                                 <div style={{ flex: 1, padding: '0.75rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', textAlign: 'center' }}>
-                                    <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase' }}>Proctor</p>
+                                    <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#64748b', }}>Proctor</p>
                                     <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{request.proctorEmail || '—'}</p>
                                     <p style={{ margin: '0.25rem 0 0', color: getStatusConfig(request.proctorStatus || 'pending').color, fontSize: '0.75rem', fontWeight: 600, textTransform: 'capitalize' }}>{request.proctorStatus || 'pending'}</p>
                                 </div>
@@ -322,7 +322,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                                     <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M5 12h14"/></svg>
                                 </div>
                                 <div style={{ flex: 1, padding: '0.75rem', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', textAlign: 'center' }}>
-                                    <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#64748b', textTransform: 'uppercase' }}>Class Faculty</p>
+                                    <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#64748b', }}>Class Faculty</p>
                                     <p style={{ margin: 0, color: '#1e293b', fontSize: '0.875rem' }}>{request.classFacultyEmail || '—'}</p>
                                     <p style={{ margin: '0.25rem 0 0', color: getStatusConfig(request.classFacultyStatus || 'pending').color, fontSize: '0.75rem', fontWeight: 600, textTransform: 'capitalize' }}>{request.classFacultyStatus || 'pending'}</p>
                                 </div>
@@ -333,7 +333,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                     {/* OD Proof */}
                     {request.odProof && (
                         <div style={{ marginBottom: '1.5rem' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>OD Verification Proof</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>OD Verification Proof</p>
                             <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem' }}>
                                 {/^(data:|blob:|https?:)/i.test(request.odProof) ? (
                                     <img src={request.odProof} alt="OD Proof" style={{ width: '60px', height: '60px', borderRadius: '0.5rem', objectFit: 'cover' }} />
@@ -361,7 +361,7 @@ const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, 
                     {/* Action Buttons */}
                     {canApprove && request.facultyStatus === 'pending' && (
                         <div style={{ marginTop: '1rem' }}>
-                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.5rem' }}>Remarks / Reason</label>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.5rem' }}>Remarks / Reason</label>
                             <textarea
                                 value={remarks}
                                 onChange={(e) => setRemarks(e.target.value)}
@@ -461,7 +461,7 @@ const StudentProfileModal = ({ student, onClose, onDownloadPDF }) => {
             <div className="student-profile-modal" onClick={e => e.stopPropagation()}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9', background: '#f8fafc', borderRadius: '1rem 1rem 0 0' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: 'linear-gradient(135deg,#1e3a8a 0%,#0ea5e9 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '1.25rem', flexShrink: 0 }}>
+                        <div style={{ width: '44px', height: '44px', borderRadius: '50%', background: '#1e3a8a', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 700, fontSize: '1.25rem', flexShrink: 0 }}>
                             {student.name?.charAt(0).toUpperCase()}
                         </div>
                         <div>
@@ -476,45 +476,45 @@ const StudentProfileModal = ({ student, onClose, onDownloadPDF }) => {
                     {/* Student Stats */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem', marginBottom: '1.5rem' }}>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', textAlign: 'center' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Approved Leaves</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Approved Leaves</p>
                             <p style={{ margin: 0, color: '#10b981', fontSize: '1.5rem', fontWeight: 700 }}>{approvedLeaves}</p>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', textAlign: 'center' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Pending Requests</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Pending Requests</p>
                             <p style={{ margin: 0, color: '#f59e0b', fontSize: '1.5rem', fontWeight: 700 }}>{pendingLeaves}</p>
                         </div>
                         <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', textAlign: 'center' }}>
-                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase' }}>Rejected</p>
+                            <p style={{ margin: '0 0 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', }}>Rejected</p>
                             <p style={{ margin: 0, color: '#ef4444', fontSize: '1.5rem', fontWeight: 700 }}>{rejectedLeaves}</p>
                         </div>
                     </div>
 
                     {/* Student Info */}
                     <div style={{ marginBottom: '1.5rem' }}>
-                        <p style={{ margin: '0 0 0.75rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Student Information</p>
+                        <p style={{ margin: '0 0 0.75rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', }}>Student Information</p>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1rem' }}>
                             <div>
-                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>Register No</p>
+                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', }}>Register No</p>
                                 <p style={{ margin: 0, color: '#334155', fontSize: '0.9375rem' }}>{student.registerNo || '—'}</p>
                             </div>
                             <div>
-                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>Department</p>
+                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', }}>Department</p>
                                 <p style={{ margin: 0, color: '#334155', fontSize: '0.9375rem' }}>{student.department || '—'}</p>
                             </div>
                             <div>
-                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>Year</p>
+                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', }}>Year</p>
                                 <p style={{ margin: 0, color: '#334155', fontSize: '0.9375rem' }}>{student.year || '—'}</p>
                             </div>
                             <div>
-                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>Phone</p>
+                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', }}>Phone</p>
                                 <p style={{ margin: 0, color: '#334155', fontSize: '0.9375rem' }}>{extra.phone || '—'}</p>
                             </div>
                             <div>
-                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>Section</p>
+                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', }}>Section</p>
                                 <p style={{ margin: 0, color: '#334155', fontSize: '0.9375rem' }}>{extra.section || '—'}</p>
                             </div>
                             <div>
-                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase' }}>CGPA</p>
+                                <p style={{ margin: '0 0 0.25rem', fontSize: '0.7rem', color: '#94a3b8', }}>CGPA</p>
                                 <p style={{ margin: 0, color: '#334155', fontSize: '0.9375rem' }}>{extra.cgpa || '—'}</p>
                             </div>
                         </div>
@@ -523,15 +523,15 @@ const StudentProfileModal = ({ student, onClose, onDownloadPDF }) => {
                     {/* Leave History */}
                     {leaveRequests.length > 0 && (
                         <div style={{ marginBottom: '1.5rem' }}>
-                            <p style={{ margin: '0 0 0.75rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>Leave & OD History</p>
+                            <p style={{ margin: '0 0 0.75rem', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', }}>Leave & OD History</p>
                             <div style={{ overflowX: 'auto' }}>
                                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.8125rem' }}>
                                     <thead>
                                         <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.7rem' }}>Type</th>
-                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.7rem' }}>Period</th>
-                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.7rem' }}>Reason</th>
-                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.7rem' }}>Status</th>
+                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>Type</th>
+                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>Period</th>
+                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>Reason</th>
+                                            <th style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>Status</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -1232,13 +1232,13 @@ const FacultyDashboard = () => {
                                                 style={{ width: '18px', height: '18px', cursor: 'pointer' }}
                                             />
                                         </th>
-                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Student</th>
-                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Type</th>
-                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Reason</th>
-                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>From</th>
-                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>To</th>
-                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Status</th>
-                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Action</th>
+                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Student</th>
+                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Type</th>
+                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Reason</th>
+                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>From</th>
+                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>To</th>
+                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Status</th>
+                                        <th style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '2px solid #e2e8f0' }}>Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1381,7 +1381,7 @@ const FacultyDashboard = () => {
 
                 {/* OD Proof Modal */}
                 {selectedProof && (
-                    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, backdropFilter: 'blur(4px)', animation: 'fadeIn .2s ease' }} onClick={() => setSelectedProof(null)}>
+                    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, animation: 'fadeIn .2s ease' }} onClick={() => setSelectedProof(null)}>
                         <div style={{ background: '#fff', padding: '1.5rem', borderRadius: '1rem', maxWidth: '500px', width: '90%', position: 'relative', boxShadow: '0 20px 25px -5px rgba(0,0,0,.1)' }} onClick={e => e.stopPropagation()}>
                             <button onClick={() => setSelectedProof(null)} style={{ position: 'absolute', top: '1rem', right: '1rem', background: '#f1f5f9', border: 'none', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}><i className="fas fa-xmark" aria-hidden="true" /></button>
                             <h3 style={{ marginBottom: '.5rem', color: '#0f172a' }}>OD Verification Proof</h3>
@@ -1504,7 +1504,7 @@ const MyMenteesModal = ({ isOpen, onClose, facultyEmail, onViewStudent }) => {
                                 <thead>
                                     <tr style={{ background: '#f8fafc' }}>
                                         {['Name', 'Email', 'Register No', 'Department', 'Year', 'Action'].map(h => (
-                                            <th key={h} style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.7rem' }}>{h}</th>
+                                            <th key={h} style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>{h}</th>
                                         ))}
                                     </tr>
                                 </thead>
@@ -1615,7 +1615,7 @@ const LeaveHistoryModal = ({ isOpen, onClose, proctees, students, onViewStudent 
                                 <thead>
                                     <tr style={{ background: '#f8fafc' }}>
                                         {['Student', 'Type', 'Period', 'Status', 'Action'].map(h => (
-                                            <th key={h} style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', fontSize: '0.7rem' }}>{h}</th>
+                                            <th key={h} style={{ padding: '0.75rem', textAlign: 'left', color: '#64748b', fontWeight: 700, fontSize: '0.7rem' }}>{h}</th>
                                         ))}
                                     </tr>
                                 </thead>

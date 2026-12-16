@@ -101,7 +101,7 @@ const ODChecker = () => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                         <img src={logo} alt="Logo" style={{ height: '40px' }} />
                         <div>
-                            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#1e293b' }}>OD Verification Portal</h2>
+                            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 600, color: '#1e293b' }}>OD Verification Portal</h2>
                             <p style={{ margin: 0, fontSize: '0.8rem', color: '#64748b' }}>Officer: {user?.name}</p>
                         </div>
                     </div>
@@ -121,7 +121,7 @@ const ODChecker = () => {
                             onClick={() => setFilter('pending')}
                             style={{
                                 padding: '0.75rem 1.5rem', borderRadius: '0.75rem', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s', border: 'none',
-                                background: filter === 'pending' ? 'linear-gradient(135deg, #3b82f6, #2563eb)' : '#fff',
+                                background: filter === 'pending' ? '#3b82f6' : '#fff',
                                 color: filter === 'pending' ? '#fff' : '#64748b',
                                 boxShadow: filter === 'pending' ? '0 4px 12px rgba(59,130,246,0.3)' : '0 1px 3px rgba(0,0,0,0.1)'
                             }}
@@ -132,7 +132,7 @@ const ODChecker = () => {
                             onClick={() => setFilter('history')}
                             style={{
                                 padding: '0.75rem 1.5rem', borderRadius: '0.75rem', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', transition: 'all 0.2s', border: 'none',
-                                background: filter === 'history' ? 'linear-gradient(135deg, #64748b, #475569)' : '#fff',
+                                background: filter === 'history' ? '#64748b' : '#fff',
                                 color: filter === 'history' ? '#fff' : '#64748b',
                                 boxShadow: filter === 'history' ? '0 4px 12px rgba(100,116,139,0.3)' : '0 1px 3px rgba(0,0,0,0.1)'
                             }}
@@ -148,12 +148,12 @@ const ODChecker = () => {
                         <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                             <thead>
                                 <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
-                                    <th style={{ padding: '1rem', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 800 }}>S.No</th>
-                                    <th style={{ padding: '1rem', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 800 }}>Student Info</th>
-                                    <th style={{ padding: '1rem', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 800 }}>Event Info</th>
-                                    <th style={{ padding: '1rem', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 800 }}>Context</th>
-                                    <th style={{ padding: '1rem', fontSize: '0.75rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 800 }}>Post-Event Evidence</th>
-                                    <th style={{ padding: '1rem', textTransform: 'uppercase', color: '#64748b', fontWeight: 800, textAlign: 'center' }}>Actions</th>
+                                    <th style={{ padding: '1rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>S.No</th>
+                                    <th style={{ padding: '1rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Student Info</th>
+                                    <th style={{ padding: '1rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Event Info</th>
+                                    <th style={{ padding: '1rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Context</th>
+                                    <th style={{ padding: '1rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Post-Event Evidence</th>
+                                    <th style={{ padding: '1rem', color: '#64748b', fontWeight: 600, textAlign: 'center' }}>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -267,7 +267,7 @@ const ODChecker = () => {
 
             {/* Team Modal */}
             {teamModalId && (
-                <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, backdropFilter: 'blur(4px)' }} onClick={() => setTeamModalId(null)}>
+                <div style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, }} onClick={() => setTeamModalId(null)}>
                     <div style={{ background: '#fff', borderRadius: '1rem', width: '90%', maxWidth: '500px', padding: '2rem', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                             <h3 style={{ margin: 0, color: '#1e293b', fontSize: '1.25rem' }}>Team Members</h3>

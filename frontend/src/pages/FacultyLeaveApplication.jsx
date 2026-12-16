@@ -69,12 +69,12 @@ const FacultyLeaveApplication = () => {
         const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
         const isImage = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type);
         if (!isPdf && !isImage) {
-            showNotification('❌ Only PDF or image files can be uploaded as an order copy.');
+            showNotification('Only PDF or image files can be uploaded as an order copy.');
             e.target.value = '';
             return;
         }
         if (file.size > 10 * 1024 * 1024) {
-            showNotification('❌ The order copy is too large. Maximum size is 10MB.');
+            showNotification('The order copy is too large. Maximum size is 10MB.');
             e.target.value = '';
             return;
         }
@@ -104,7 +104,7 @@ const FacultyLeaveApplication = () => {
             // We use a small delay or a query param to show the notification on the dashboard
             navigate('/faculty-dashboard?message=Leave request submitted successfully');
         } else {
-            showNotification('❌ Failed to submit: ' + result.message);
+            showNotification('Failed to submit: ' + result.message);
         }
     };
 
@@ -139,7 +139,7 @@ const FacultyLeaveApplication = () => {
 
         if (!result.success) {
             setIsSubmitting(false);
-            showNotification('❌ Failed to submit: ' + result.message);
+            showNotification('Failed to submit: ' + result.message);
             return;
         }
 
@@ -173,7 +173,7 @@ const FacultyLeaveApplication = () => {
                 <i className="fas fa-arrow-left"></i> Back to Dashboard
             </Link>
 
-            <div className="page-header" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', background: 'linear-gradient(135deg, #1e3a8a 0%, #0ea5e9 100%)', padding: '2rem', borderRadius: '1.25rem', color: '#fff', marginBottom: '2rem' }}>
+            <div className="page-header" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', background: '#1e3a8a', padding: '2rem', borderRadius: '1.25rem', color: '#fff', marginBottom: '2rem' }}>
                 <img src={logo} alt="NEC Logo" style={{ height: '60px', filter: 'brightness(0) invert(1)' }} />
                 <div>
                     <h1 className="page-title" style={{ margin: 0, color: '#fff' }}>Nandha Engineering College</h1>

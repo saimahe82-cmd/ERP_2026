@@ -13,7 +13,7 @@ const cardStyle = {
 };
 const headingStyle = {
     margin: '0 0 0.75rem', fontSize: '0.8rem', fontWeight: 700, color: '#64748b',
-    textTransform: 'uppercase', letterSpacing: '0.05em',
+    letterSpacing: '0.05em',
 };
 const inputStyle = {
     width: '100%', padding: '0.5rem 0.75rem', borderRadius: '0.5rem',
@@ -22,7 +22,7 @@ const inputStyle = {
 
 const Field = ({ label, value }) => (
     <div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>{label}</div>
+        <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', }}>{label}</div>
         <div style={{ fontSize: '0.9rem', color: '#1e293b' }}>{value || '—'}</div>
     </div>
 );

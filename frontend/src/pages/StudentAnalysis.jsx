@@ -157,12 +157,12 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
                         <button className="back-btn" onClick={() => onClose ? onClose() : navigate('/student-dashboard')}>
                             <i className="fas fa-arrow-left"></i> {onClose ? 'Back to Profile' : 'Back to Dashboard'}
                         </button>
-                        <div style={{ fontWeight: 800, fontSize: '1.25rem', color: '#f8fafc', letterSpacing: '2px' }}>PROFILE INSIGHTS</div>
+                        <div style={{ fontWeight: 600, fontSize: '1.25rem', color: '#f8fafc', letterSpacing: '2px' }}>PROFILE INSIGHTS</div>
                     </nav>
 
                     <div className="result-view">
                         <div className="result-header">
-                            <h1 style={{ fontSize: '3rem', fontWeight: 900, marginBottom: '0.5rem', textShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>Analysis Complete</h1>
+                            <h1 style={{ fontSize: '3rem', fontWeight: 600, marginBottom: '0.5rem', textShadow: '0 4px 20px rgba(0,0,0,0.5)' }}>Analysis Complete</h1>
                             <p style={{ fontSize: '1.1rem', color: '#cbd5e1', marginBottom: '2rem' }}>Personalized insights for {targetUser?.name}</p>
 
                             <div className="grade-badge">
@@ -179,19 +179,19 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
 
                                 <div className="progress-item">
                                     <div className="progress-header"><span>Academic CGPA</span> <span>{analysis.cgpa || 0} / 10</span></div>
-                                    <div className="progress-track"><div className="progress-fill" style={{ width: `${(analysis.cgpa / 10) * 100}%`, background: 'linear-gradient(90deg, #3b82f6, #60a5fa)' }}></div></div>
+                                    <div className="progress-track"><div className="progress-fill" style={{ width: `${(analysis.cgpa / 10) * 100}%`, background: '#3b82f6' }}></div></div>
                                 </div>
                                 <div className="progress-item">
                                     <div className="progress-header"><span>Attendance</span> <span>{analysis.attendance || 0}%</span></div>
-                                    <div className="progress-track"><div className="progress-fill" style={{ width: `${analysis.attendance}%`, background: 'linear-gradient(90deg, #ec4899, #f472b6)' }}></div></div>
+                                    <div className="progress-track"><div className="progress-fill" style={{ width: `${analysis.attendance}%`, background: '#ec4899' }}></div></div>
                                 </div>
                                 <div className="progress-item">
                                     <div className="progress-header"><span>Project Volume</span> <span>{analysis.projCount}</span></div>
-                                    <div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, analysis.projCount * 20)}%`, background: 'linear-gradient(90deg, #8b5cf6, #a78bfa)' }}></div></div>
+                                    <div className="progress-track"><div className="progress-fill" style={{ width: `${Math.min(100, analysis.projCount * 20)}%`, background: '#8b5cf6' }}></div></div>
                                 </div>
                                 <div className="progress-item" style={{ marginTop: '2rem' }}>
                                     <div className="progress-header" style={{ color: '#fde047' }}><span>Overall Profile Score</span> <span>{analysis.score} / 100</span></div>
-                                    <div className="progress-track" style={{ height: '12px' }}><div className="progress-fill" style={{ width: `${analysis.score}%`, background: 'linear-gradient(90deg, #f59e0b, #fde047)' }}></div></div>
+                                    <div className="progress-track" style={{ height: '12px' }}><div className="progress-fill" style={{ width: `${analysis.score}%`, background: '#f59e0b' }}></div></div>
                                 </div>
                             </div>
 
@@ -260,8 +260,8 @@ const StudentAnalysis = ({ targetEmail, onClose }) => {
 
                 <div className="landing-view">
                     <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'center' }}>
-                        <div style={{ width: '100px', height: '100px', background: 'rgba(255,255,255,0.05)', borderRadius: '30px', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 30px rgba(0,0,0,0.2)', backdropFilter: 'blur(10px)' }}>
-                            <i className="fas fa-brain" style={{ fontSize: '3.5rem', background: 'linear-gradient(135deg, #ec4899, #8b5cf6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}></i>
+                        <div style={{ width: '100px', height: '100px', background: 'rgba(255,255,255,0.05)', borderRadius: '30px', border: '1px solid rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 10px 30px rgba(0,0,0,0.2)', }}>
+                            <i className="fas fa-brain" style={{ fontSize: '3.5rem', color: '#7c3aed' }}></i>
                         </div>
                     </div>
                     <h1 className="title-main">Discover Your<br />True Potential</h1>

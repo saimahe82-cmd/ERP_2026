@@ -13,7 +13,7 @@ const cardStyle = {
 };
 const headingStyle = {
     margin: '0 0 0.75rem', fontSize: '0.8rem', fontWeight: 700, color: '#64748b',
-    textTransform: 'uppercase', letterSpacing: '0.05em',
+    letterSpacing: '0.05em',
 };
 const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 
@@ -109,8 +109,8 @@ const FeesPage = () => {
                                     {` · ${fee.academicYear || ''}`}
                                     {fee.isHosteller ? ' · Hosteller' : ''}
                                 </div>
-                                <div style={{ marginTop: '0.75rem', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' }}>Total amount payable</div>
-                                <div style={{ fontSize: '2rem', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{inr(fee.totalPayable)}</div>
+                                <div style={{ marginTop: '0.75rem', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', }}>Total amount payable</div>
+                                <div style={{ fontSize: '2rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{inr(fee.totalPayable)}</div>
                                 {fee.dueDate && <div style={{ color: '#b45309', fontSize: '0.875rem', fontWeight: 600 }}>Due date: {fee.dueDate}</div>}
                             </div>
                             <button

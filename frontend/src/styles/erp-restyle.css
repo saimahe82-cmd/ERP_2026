@@ -35,9 +35,9 @@
 /* Ambient aurora canvas -------------------------------------------------- */
 body {
     background:
-        radial-gradient(1100px 520px at -8% -8%, rgba(124, 58, 237, 0.18), transparent 58%),
-        radial-gradient(820px 620px at 4% 98%, rgba(0, 217, 255, 0.06), transparent 56%),
-        radial-gradient(900px 620px at 102% 4%, rgba(14, 165, 233, 0.06), transparent 56%),
+        transparent,
+        transparent,
+        transparent,
         var(--erp-canvas);
     background-attachment: fixed;
 }
@@ -45,13 +45,13 @@ body {
 .erp-welcome__nav {
     background: rgba(255, 255, 255, 0.9);
     border-bottom: 1px solid var(--erp-line);
-    backdrop-filter: blur(16px);
+    
 }
 
 /* Hero ------------------------------------------------------------------- */
 .erp-hero {
     /* 80% purple, 20% electric cyan */
-    background: linear-gradient(122deg, #1a0b45 0%, #4c1d95 28%, #7c3aed 62%, #5b21b6 80%, #00b8e6 100%);
+    background: #1a0b45;
     border: 1px solid rgba(0, 217, 255, 0.28);
     border-radius: 20px;
     box-shadow:
@@ -65,9 +65,9 @@ body {
 
 .erp-hero__veil {
     background:
-        linear-gradient(100deg, rgba(26, 11, 69, 0.72) 6%, rgba(76, 29, 149, 0.42) 62%, rgba(0, 185, 230, 0.08) 100%),
-        radial-gradient(circle at 82% 12%, rgba(0, 217, 255, 0.18), transparent 50%),
-        radial-gradient(circle at 18% 88%, rgba(124, 58, 237, 0.32), transparent 55%);
+        rgba(26, 11, 69, 0.72),
+        transparent,
+        transparent;
 }
 
 .erp-hero__eyebrow {
@@ -113,11 +113,11 @@ body {
 
 .erp-eyebrow::before {
     /* 80% purple, 20% cyan */
-    background: linear-gradient(90deg, var(--erp-accent) 0%, var(--erp-accent) 80%, var(--erp-cyan) 100%);
+    background: var(--erp-accent);
 }
 
 .erp-portal {
-    background: linear-gradient(180deg, #fff, #f9f5ff);
+    background: #fff;
     border-radius: 18px;
     box-shadow: var(--erp-shadow);
 }
@@ -130,7 +130,7 @@ body {
 
 .erp-portal--accent {
     /* 80% purple, 20% electric cyan */
-    background: linear-gradient(145deg, #4c1d95 0%, #7c3aed 55%, #5b21b6 80%, #00a5cc 100%);
+    background: #4c1d95;
     border-color: transparent;
 }
 
@@ -151,7 +151,7 @@ body {
 }
 
 .erp-card {
-    background: linear-gradient(180deg, #fff, #fbf8ff);
+    background: #fff;
 }
 
 .erp-stat {
@@ -164,11 +164,11 @@ body {
     inset: 0 0 auto;
     height: 3px;
     /* 80% purple, 20% cyan */
-    background: linear-gradient(90deg, var(--erp-accent) 0%, var(--erp-accent) 80%, var(--erp-cyan) 100%);
+    background: var(--erp-accent);
 }
 
 .erp-stat--ink {
-    background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 80%, #00a5cc 100%);
+    background: #4c1d95;
     border-color: transparent;
 }
 
@@ -181,7 +181,7 @@ body {
 .analyze-btn,
 .submit-btn {
     /* 80% purple, 20% cyan */
-    background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 80%, #00a5cc 100%) !important;
+    background: #6d28d9 !important;
     border-color: transparent !important;
     color: #fff !important;
     box-shadow:
@@ -200,7 +200,7 @@ body {
 
 .erp-badge--ink,
 .erp-chip--ink {
-    background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 80%, #00a5cc 100%) !important;
+    background: #4c1d95 !important;
     border-color: transparent !important;
     color: #fff !important;
 }
@@ -214,14 +214,14 @@ body {
 .login-box,
 .auth-form-inner {
     border-top: 4px solid var(--erp-accent);
-    border-image: linear-gradient(90deg, #6d28d9 0%, #6d28d9 80%, #00d9ff 100%) 1;
+    border-image: #6d28d9 1;
     border-radius: var(--erp-radius);
 }
 
 /* Tables ----------------------------------------------------------------- */
 .erp-table th,
 .erp-demo-table th {
-    background: linear-gradient(90deg, #efe6ff 0%, #efe6ff 80%, #e6fbff 100%);
+    background: #efe6ff;
     color: #5b21b6;
     border-bottom-color: #b8f0ff;
 }

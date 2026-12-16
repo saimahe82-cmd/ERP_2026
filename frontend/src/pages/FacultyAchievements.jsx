@@ -63,7 +63,7 @@ const FacultyAchievements = () => {
         <div style={{ minHeight: '100vh', background: '#f8fafc', padding: '2rem' }}>
             {/* Header */}
             <header style={{
-                background: 'linear-gradient(135deg, #1e3a8a 0%, #0ea5e9 100%)',
+                background: '#1e3a8a',
                 padding: '2rem',
                 borderRadius: '1.25rem',
                 color: '#fff',
@@ -94,7 +94,7 @@ const FacultyAchievements = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem' }}>
                     <img src={logo} alt="NEC Logo" style={{ height: '60px', filter: 'brightness(0) invert(1)' }} />
                     <div>
-                        <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 800 }}>Nandha Engineering College</h1>
+                        <h1 style={{ margin: 0, fontSize: '1.75rem', fontWeight: 600 }}>Nandha Engineering College</h1>
                         <p style={{ margin: '0.25rem 0 0', opacity: 0.9, fontWeight: 600, letterSpacing: '0.05em' }}>MY ACHIEVEMENTS</p>
                     </div>
                 </div>
@@ -165,7 +165,6 @@ const FacultyAchievements = () => {
                                     <span style={{
                                         fontSize: '0.75rem',
                                         fontWeight: 700,
-                                        textTransform: 'uppercase',
                                         padding: '0.25rem 0.75rem',
                                         borderRadius: '999px',
                                         background: `${getStatusColor(item.hodStatus)}15`,

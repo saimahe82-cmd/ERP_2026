@@ -37,8 +37,7 @@ const AddStudentModal = ({ isOpen, onClose, onSuccess, type, facultyEmail }) => 
         <div style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000,
-            backdropFilter: 'blur(5px)'
-        }}>
+            }}>
             <div className="add-student-modal" style={{
                 background: 'white', padding: '2rem', borderRadius: '1rem',
                 width: '90%', maxWidth: '450px',

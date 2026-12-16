@@ -16,7 +16,7 @@ const cardStyle = {
 };
 const headingStyle = {
     margin: '0 0 0.75rem', fontSize: '0.8rem', fontWeight: 700, color: '#64748b',
-    textTransform: 'uppercase', letterSpacing: '0.05em',
+    letterSpacing: '0.05em',
 };
 const inputStyle = {
     padding: '0.5rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #cbd5e1',

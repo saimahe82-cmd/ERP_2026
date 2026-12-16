@@ -150,7 +150,7 @@ const StaffDashboard = () => {
         <div style={{ display: 'flex', minHeight: '100vh', background: '#f1f5f9' }}>
             {/* Sidebar */}
             <aside style={{
-                width: '272px', background: 'linear-gradient(195deg, #1e293b 0%, #0f172a 100%)',
+                width: '272px', background: '#1e293b',
                 color: '#fff', display: 'flex', flexDirection: 'column', position: 'fixed',
                 top: 0, left: 0, bottom: 0, zIndex: 50, boxShadow: '4px 0 24px rgba(0,0,0,0.15)',
             }}>
@@ -164,7 +164,7 @@ const StaffDashboard = () => {
                     </div>
                 </div>
                 <nav style={{ padding: '1.5rem 1rem', flex: 1 }}>
-                    <div style={{ fontSize: '0.65rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.08em', color: 'rgba(255,255,255,0.3)', padding: '0 0.75rem', marginBottom: '0.75rem' }}>Menu</div>
+                    <div style={{ fontSize: '0.65rem', fontWeight: 600, letterSpacing: '0.08em', color: 'rgba(255,255,255,0.3)', padding: '0 0.75rem', marginBottom: '0.75rem' }}>Menu</div>
                     <div style={{
                         display: 'flex', alignItems: 'center', gap: '0.875rem',
                         padding: '0.75rem 1rem', borderRadius: '0.625rem',
@@ -207,7 +207,7 @@ const StaffDashboard = () => {
                     marginBottom: '2rem',
                 }}>
                     <div>
-                        <h2 style={{ color: '#4f46e5', fontWeight: 800, margin: 0, fontSize: '1.5rem' }}>Staff Dashboard</h2>
+                        <h2 style={{ color: '#4f46e5', fontWeight: 600, margin: 0, fontSize: '1.5rem' }}>Staff Dashboard</h2>
                         <p style={{ color: '#64748b', margin: '0.25rem 0 0', fontWeight: 500 }}>
                             {user?.name || 'Faculty'} · {user?.department || 'Computer Science'}
                         </p>
@@ -251,15 +251,15 @@ const StaffDashboard = () => {
                     }}>
                         <div style={{
                             width: '48px', height: '48px', borderRadius: '14px',
-                            background: 'linear-gradient(135deg, rgba(245,158,11,0.12), rgba(245,158,11,0.06))',
+                            background: 'rgba(245,158,11,0.12)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             border: '1px solid rgba(245,158,11,0.15)',
                         }}>
                             <i className="fas fa-hourglass-half" style={{ color: '#f59e0b', fontSize: '1.125rem' }} />
                         </div>
                         <div>
-                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending Approvals</div>
-                            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1e293b', marginTop: '0.25rem' }}>{requests.length}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, letterSpacing: '0.04em' }}>Pending Approvals</div>
+                            <div style={{ fontSize: '2rem', fontWeight: 600, color: '#1e293b', marginTop: '0.25rem' }}>{requests.length}</div>
                         </div>
                     </div>
                     <div style={{
@@ -268,15 +268,15 @@ const StaffDashboard = () => {
                     }}>
                         <div style={{
                             width: '48px', height: '48px', borderRadius: '14px',
-                            background: 'linear-gradient(135deg, rgba(16,185,129,0.12), rgba(16,185,129,0.06))',
+                            background: 'rgba(16,185,129,0.12)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             border: '1px solid rgba(16,185,129,0.15)',
                         }}>
                             <i className="fas fa-calendar-check" style={{ color: '#10b981', fontSize: '1.125rem' }} />
                         </div>
                         <div>
-                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Today's Leaves</div>
-                            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1e293b', marginTop: '0.25rem' }}>{todayLeaves.length}</div>
+                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, letterSpacing: '0.04em' }}>Today's Leaves</div>
+                            <div style={{ fontSize: '2rem', fontWeight: 600, color: '#1e293b', marginTop: '0.25rem' }}>{todayLeaves.length}</div>
                         </div>
                     </div>
                     <div style={{
@@ -285,15 +285,15 @@ const StaffDashboard = () => {
                     }}>
                         <div style={{
                             width: '48px', height: '48px', borderRadius: '14px',
-                            background: 'linear-gradient(135deg, rgba(99,102,241,0.12), rgba(99,102,241,0.06))',
+                            background: 'rgba(99,102,241,0.12)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                             border: '1px solid rgba(99,102,241,0.15)',
                         }}>
                             <i className="fas fa-file-invoice" style={{ color: '#6366f1', fontSize: '1.125rem' }} />
                         </div>
                         <div>
-                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Processed</div>
-                            <div style={{ fontSize: '2rem', fontWeight: 800, color: '#1e293b', marginTop: '0.25rem' }}>
+                            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500, letterSpacing: '0.04em' }}>Total Processed</div>
+                            <div style={{ fontSize: '2rem', fontWeight: 600, color: '#1e293b', marginTop: '0.25rem' }}>
                                 {allRequests.filter(r => r.facultyStatus && r.facultyStatus !== 'pending').length}
                             </div>
                         </div>
@@ -334,7 +334,7 @@ const StaffDashboard = () => {
                                 onClick={handleApproveAll}
                                 disabled={filteredRequests.length === 0 || processingId !== null}
                                 style={{
-                                    padding: '0.5rem 1rem', background: filteredRequests.length === 0 ? '#e2e8f0' : 'linear-gradient(135deg, #6366f1, #8b5cf6)',
+                                    padding: '0.5rem 1rem', background: filteredRequests.length === 0 ? '#e2e8f0' : '#6366f1',
                                     color: filteredRequests.length === 0 ? '#94a3b8' : '#fff',
                                     border: 'none', borderRadius: '0.5rem', fontSize: '0.8rem',
                                     fontWeight: 600, cursor: filteredRequests.length === 0 ? 'not-allowed' : 'pointer',
@@ -366,7 +366,7 @@ const StaffDashboard = () => {
                                             <th key={h} style={{
                                                 padding: '0.75rem 1rem', textAlign: 'left',
                                                 fontSize: '0.7rem', fontWeight: 700, color: '#64748b',
-                                                textTransform: 'uppercase', letterSpacing: '0.05em',
+                                                letterSpacing: '0.05em',
                                                 borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap',
                                             }}>{h}</th>
                                         ))}
@@ -428,8 +428,7 @@ const StaffDashboard = () => {
                                                         padding: '0.25rem 0.75rem', borderRadius: '9999px',
                                                         background: `${getStatusColor(req.facultyStatus)}15`,
                                                         color: getStatusColor(req.facultyStatus),
-                                                        fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase',
-                                                        letterSpacing: '0.03em',
+                                                        fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.03em',
                                                     }}>
                                                         {req.facultyStatus}
                                                     </span>
@@ -442,7 +441,7 @@ const StaffDashboard = () => {
                                                             style={{
                                                                 display: 'flex', alignItems: 'center', gap: '0.375rem',
                                                                 padding: '0.4rem 0.875rem', borderRadius: '0.5rem',
-                                                                background: isProcessing ? '#e2e8f0' : 'linear-gradient(135deg, #10b981, #059669)',
+                                                                background: isProcessing ? '#e2e8f0' : '#10b981',
                                                                 color: '#fff', border: 'none', fontSize: '0.75rem',
                                                                 fontWeight: 600, cursor: isProcessing ? 'not-allowed' : 'pointer',
                                                                 boxShadow: isProcessing ? 'none' : '0 2px 8px rgba(16,185,129,0.3)',

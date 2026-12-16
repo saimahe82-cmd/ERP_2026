@@ -248,10 +248,10 @@ button {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        rgba(255, 255, 255, 0.035),
+        rgba(255, 255, 255, 0.035);
     background-size: 48px 48px;
-    mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent 65%);
+    mask-image: rgba(0, 0, 0, 0.8);
     pointer-events: none;
 }
 
@@ -295,7 +295,7 @@ button {
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
+    
     color: rgba(255, 255, 255, 0.45);
 }
 
@@ -311,7 +311,7 @@ button {
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
+    
     color: rgba(255, 255, 255, 0.32);
 }
 
@@ -472,7 +472,7 @@ button {
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted-2);
 }
 
@@ -641,7 +641,7 @@ button {
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.1em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted-2);
 }
 
@@ -696,9 +696,9 @@ button {
     position: absolute;
     inset: 0;
     background-image:
-        radial-gradient(circle at 100% 0%, rgba(94, 128, 255, 0.35), transparent 55%),
-        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        transparent,
+        rgba(255, 255, 255, 0.04),
+        rgba(255, 255, 255, 0.04);
     background-size: 100% 100%, 32px 32px, 32px 32px;
     pointer-events: none;
 }
@@ -821,9 +821,9 @@ button {
     position: absolute;
     inset: 0;
     background-image:
-        radial-gradient(circle at 88% 20%, rgba(90, 124, 255, 0.5), transparent 42%),
-        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        transparent,
+        rgba(255, 255, 255, 0.045),
+        rgba(255, 255, 255, 0.045);
     background-size: 100% 100%, 40px 40px, 40px 40px;
     pointer-events: none;
 }
@@ -845,7 +845,7 @@ button {
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
+    
     color: #9db1ff;
 }
 
@@ -1012,7 +1012,7 @@ button {
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted);
 }
 
@@ -1071,7 +1071,7 @@ button {
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.12em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted-2);
     background: var(--erp-panel);
     border-bottom: 1px solid var(--erp-line);
@@ -1159,7 +1159,7 @@ button {
     font-size: 0.625rem;
     font-weight: 500;
     letter-spacing: 0.14em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted-2);
 }
 
@@ -1194,7 +1194,7 @@ button {
     min-height: 460px;
     padding: 3.25rem 3rem;
     border-radius: 14px;
-    background: radial-gradient(circle at 78% 18%, #1c3663 0%, #0a1628 58%);
+    background: transparent;
     color: #fff;
     overflow: hidden;
     isolation: isolate;
@@ -1218,8 +1218,8 @@ button {
     inset: 0;
     z-index: 1;
     background:
-        linear-gradient(100deg, rgba(10, 22, 40, 0.94) 8%, rgba(10, 22, 40, 0.72) 46%, rgba(10, 22, 40, 0.18) 100%),
-        radial-gradient(circle at 82% 12%, rgba(79, 111, 255, 0.24), transparent 55%);
+        rgba(10, 22, 40, 0.94),
+        transparent;
     pointer-events: none;
 }
 
@@ -1248,7 +1248,7 @@ button {
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
+    
     color: rgba(255, 255, 255, 0.72);
 }
 
@@ -1325,8 +1325,8 @@ button {
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 10px;
     background: rgba(10, 22, 40, 0.55);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    
+    
     padding: 1.1rem;
     box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.7);
 }
@@ -1338,7 +1338,7 @@ button {
     font-size: 0.625rem;
     font-weight: 600;
     letter-spacing: 0.16em;
-    text-transform: uppercase;
+    
     color: rgba(255, 255, 255, 0.45);
     padding: 0 0.35rem 0.7rem;
     border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -1520,7 +1520,7 @@ button {
     font-size: 0.72rem;
     font-weight: 600;
     letter-spacing: 0.04em;
-    text-transform: uppercase;
+    
     color: var(--erp-ink);
 }
 
@@ -1619,7 +1619,7 @@ button {
     font-size: 0.6rem;
     font-weight: 600;
     letter-spacing: 0.12em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted-2);
     background: var(--erp-panel);
     border-bottom: 1px solid var(--erp-line);
@@ -1713,7 +1713,7 @@ button {
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted);
 }
 
@@ -1812,9 +1812,9 @@ button {
     inset: 0;
     z-index: -1;
     background-image:
-        radial-gradient(circle at 80% 10%, rgba(79, 111, 255, 0.4), transparent 48%),
-        linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        transparent,
+        rgba(255, 255, 255, 0.045),
+        rgba(255, 255, 255, 0.045);
     background-size: 100% 100%, 52px 52px, 52px 52px;
 }
 
@@ -1899,7 +1899,7 @@ button {
     font-size: 0.6875rem;
     font-weight: 600;
     letter-spacing: 0.08em;
-    text-transform: uppercase;
+    
     color: var(--erp-muted);
 }
 
@@ -2507,7 +2507,7 @@ html.lenis body {
         font-size: 0.6rem;
         font-weight: 600;
         letter-spacing: 0.12em;
-        text-transform: uppercase;
+        
         color: var(--erp-muted-2);
     }
 

@@ -59,7 +59,7 @@ const LeaveApplication = () => {
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1rem', marginBottom: '2.5rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '2rem' }}>
                 <img src={logo} alt="NEC Logo" style={{ height: '80px' }} />
                 <div style={{ textAlign: 'center' }}>
-                    <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--primary)', margin: 0 }}>Nandha Engineering College</h1>
+                    <h1 style={{ fontSize: '1.75rem', fontWeight: 600, color: 'var(--primary)', margin: 0 }}>Nandha Engineering College</h1>
                     <p style={{ fontSize: '0.875rem', color: '#64748b', fontWeight: 600, letterSpacing: '0.05em', marginTop: '0.25rem' }}>STUDENT LEAVE APPLICATION</p>
                 </div>
             </div>

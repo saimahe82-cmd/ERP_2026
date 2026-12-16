@@ -602,7 +602,7 @@ const HodDashboard = () => {
                                             <thead>
                                                 <tr style={{ background: '#f8fafc' }}>
                                                     {['ID', 'Name', 'Type', 'Duration', 'Reason', 'From', 'To', 'Status', 'Action'].map(h => (
-                                                        <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.7rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>{h}</th>
+                                                        <th key={h} style={{ padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.7rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' }}>{h}</th>
                                                     ))}
                                                 </tr>
                                             </thead>
@@ -632,8 +632,7 @@ const HodDashboard = () => {
                                                                 padding: '0.25rem 0.75rem', borderRadius: '9999px',
                                                                 background: `${getStatusColor(req.status)}15`,
                                                                 color: getStatusColor(req.status),
-                                                                fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase',
-                                                            }}>
+                                                                fontSize: '0.7rem', fontWeight: 600, }}>
                                                                 {req.status}
                                                             </span>
                                                         </td>
@@ -691,7 +690,7 @@ const HodDashboard = () => {
                     {/* Filter Cards */}
                     <div style={{ display: 'flex', gap: '1rem', marginBottom: '2rem', flexWrap: 'wrap' }}>
                         <div style={{ flex: 1, minWidth: '250px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>View</label>
+                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>View</label>
                             <select
                                 value={listType}
                                 onChange={(e) => { setListType(e.target.value); setSelectedUser(null); }}
@@ -703,7 +702,7 @@ const HodDashboard = () => {
                         </div>
                         {listType === 'student' && (
                             <div style={{ flex: 1, minWidth: '250px', background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
-                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Year</label>
+                                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>Year</label>
                                 <select
                                     value={listYearFilter}
                                     onChange={(e) => setListYearFilter(e.target.value)}
@@ -741,10 +740,10 @@ const HodDashboard = () => {
                                             <tr style={{ background: '#f8fafc', borderBottom: '2px solid #e2e8f0' }}>
                                                 {listType === 'student'
                                                     ? ['Name', 'Email', 'Register No', 'Department', 'Year', 'Action'].map(h => (
-                                                        <th key={h} style={{ padding: '1rem 0.75rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
+                                                        <th key={h} style={{ padding: '1rem 0.75rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
                                                     ))
                                                     : ['Name', 'Email', 'Department', 'Subject', 'Action'].map(h => (
-                                                        <th key={h} style={{ padding: '1rem 0.75rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
+                                                        <th key={h} style={{ padding: '1rem 0.75rem', textAlign: 'left', fontSize: '0.75rem', fontWeight: 700, color: '#64748b', letterSpacing: '0.05em', borderBottom: 'none', whiteSpace: 'nowrap' }}>{h}</th>
                                                     ))}
                                             </tr>
                                         </thead>
@@ -857,7 +856,7 @@ const HodDashboard = () => {
 
                             return (
                                 <div style={{ marginTop: '1.25rem' }}>
-                                    <p style={{ margin: '0 0 0.5rem', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em' }}>R&amp;D Details</p>
+                                    <p style={{ margin: '0 0 0.5rem', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em' }}>R&amp;D Details</p>
                                     <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '0.75rem', padding: '1rem' }}>
                                         {selectedRequest.activityType && (
                                             <div style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', padding: '0.2rem 0', fontSize: '0.875rem' }}>
@@ -925,7 +924,7 @@ const HodDashboard = () => {
 
             {/* ── USER DETAIL MODAL ── */}
             {showDetailModal && selectedUser && (
-                <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 500, backdropFilter: 'blur(8px)', animation: 'fadeIn 0.3s ease' }} onClick={closeUserDetail}>
+                <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 500, animation: 'fadeIn 0.3s ease' }} onClick={closeUserDetail}>
                     <div className="modal" data-lenis-prevent style={{ background: '#fff', borderRadius: '1.25rem', width: '90%', maxWidth: '600px', maxHeight: '85vh', overflowY: 'auto', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)', animation: 'slideUp 0.3s ease' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '1.5rem 1.75rem', borderBottom: '1px solid #f1f5f9' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -940,29 +939,29 @@ const HodDashboard = () => {
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem' }}>
                             <div>
-                                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Name</label>
+                                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Name</label>
                                 <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.name}</p>
                             </div>
                             <div>
-                                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Email</label>
+                                <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Email</label>
                                 <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.email}</p>
                             </div>
                             {listType === 'student' && (
                                 <>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Register No</label>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Register No</label>
                                         <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.registerNo || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Department</label>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Department</label>
                                         <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.department || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Year</label>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Year</label>
                                         <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{getYearLabel(selectedUser.year) || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Phone</label>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Phone</label>
                                         <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.phone || '-'}</p>
                                     </div>
                                 </>
@@ -970,15 +969,15 @@ const HodDashboard = () => {
                             {listType === 'faculty' && (
                                 <>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Department</label>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Department</label>
                                         <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.department || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Subject</label>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Subject</label>
                                         <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.subject || '-'}</p>
                                     </div>
                                     <div>
-                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Phone</label>
+                                        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.375rem' }}>Phone</label>
                                         <p style={{ margin: 0, color: '#1e293b', fontSize: '1rem', fontWeight: 500 }}>{selectedUser.phone || '-'}</p>
                                     </div>
                                 </>

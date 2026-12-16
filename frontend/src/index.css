@@ -17,9 +17,9 @@
     --radius: 0.75rem;
     --shadow-card: 0 1px 3px 0 hsla(220, 30%, 12%, 0.06), 0 1px 2px -1px hsla(220, 30%, 12%, 0.06);
     --shadow-elevated: 0 10px 25px -5px hsla(220, 30%, 12%, 0.1), 0 8px 10px -6px hsla(220, 30%, 12%, 0.08);
-    --gradient-hero: linear-gradient(135deg, hsl(215, 80%, 22%), hsl(175, 60%, 35%));
-    --gradient-primary: linear-gradient(135deg, hsl(215, 80%, 28%), hsl(215, 70%, 18%));
-    --gradient-accent: linear-gradient(135deg, hsl(175, 60%, 40%), hsl(175, 50%, 30%));
+    --gradient-hero: hsl(215, 80%, 22%);
+    --gradient-primary: hsl(215, 80%, 28%);
+    --gradient-accent: hsl(175, 60%, 40%);
 }
 
 * {
@@ -64,7 +64,7 @@ body {
     border-radius: 1rem;
     border: 1px solid var(--border);
     text-decoration: none;
-    transition: all 0.3s ease;
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease, opacity 0.3s ease;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -181,7 +181,7 @@ a {
     height: 5rem;
     border-radius: 1rem;
     background: hsla(175, 60%, 40%, 0.2);
-    backdrop-filter: blur(8px);
+    
     margin-bottom: 2rem;
     color: var(--secondary);
 }
@@ -402,7 +402,7 @@ a {
     z-index: 50;
     border-bottom: 1px solid var(--border);
     background: hsla(0, 0%, 100%, 0.8);
-    backdrop-filter: blur(12px);
+    
 }
 
 .topnav-inner {
@@ -942,7 +942,7 @@ tr:hover {
     padding: 0.875rem 1.25rem;
     border-radius: 0.75rem;
     color: hsla(0, 0%, 100%, 0.7);
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }
 
 /* ===== ADDITIONAL DASHBOARD STYLES ===== */
@@ -1000,7 +1000,7 @@ button:disabled {
 
 .demo-info h4 {
     font-size: 0.8rem;
-    text-transform: uppercase;
+    
     letter-spacing: 0.05em;
     color: var(--primary);
     margin-bottom: 0.5rem;
@@ -1105,7 +1105,7 @@ button:disabled {
     width: 80px;
     height: 80px;
     background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
+    
     border-radius: 1.5rem;
     display: flex;
     align-items: center;
@@ -1207,7 +1207,7 @@ button:disabled {
     border-radius: 0.75rem;
     font-family: inherit;
     font-size: 1rem;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
     background: var(--bg);
 }
 
@@ -1228,7 +1228,7 @@ button:disabled {
     font-weight: 600;
     font-size: 1rem;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
     margin-top: 1rem;
 }
 
@@ -1334,7 +1334,7 @@ button:disabled {
     font-weight: 600;
     font-size: 1rem;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
     box-shadow: var(--shadow-card);
 }
 
@@ -1377,7 +1377,7 @@ button:disabled {
     width: 80px;
     height: 80px;
     background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
+    
     border-radius: 1.5rem;
     display: flex;
     align-items: center;
@@ -1440,7 +1440,7 @@ button:disabled {
     border-radius: 0.75rem;
     font-family: inherit;
     font-size: 1rem;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
     background: var(--card);
     color: var(--fg);
     outline: none;
@@ -1509,5 +1509,5 @@ button:disabled {
     font-weight: 600;
     font-size: 1rem;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, opacity 0.2s;
 }

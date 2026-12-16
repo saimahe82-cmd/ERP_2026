@@ -18,8 +18,7 @@ const ActionModal = ({ isOpen, onClose, onConfirm, title, message, placeholder, 
         <div style={{
             position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2000,
-            backdropFilter: 'blur(5px)'
-        }} onClick={onClose}>
+            }} onClick={onClose}>
             <div style={{
                 background: 'white', padding: '1.5rem', borderRadius: '1rem',
                 width: '90%', maxWidth: '400px', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)'

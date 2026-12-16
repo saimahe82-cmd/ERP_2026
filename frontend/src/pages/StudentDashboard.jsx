@@ -27,7 +27,7 @@ const Field = ({ label, value, onChange, type = 'text', icon, readOnly = false, 
             <label style={{
                 display: 'flex', alignItems: 'center', gap: '0.375rem',
                 fontSize: '0.7rem', fontWeight: 600, color: '#64748b',
-                textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.375rem',
+                letterSpacing: '0.06em', marginBottom: '0.375rem',
             }}>
                 {icon && <i className={`fas ${icon}`} style={{ color: '#94a3b8', fontSize: '0.65rem' }} />}
                 {label}
@@ -111,7 +111,7 @@ const DetailSection = ({ title, icon, color = 'var(--erp-accent)', children, bad
         <div style={{
             padding: '1rem 1.5rem', borderBottom: '1px solid #f1f5f9',
             display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            background: `linear-gradient(135deg, ${color}08, transparent)`,
+            background: `${color}08`,
         }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                 <div style={{
@@ -223,7 +223,7 @@ const TableEditor = ({ items, setItems, fields, addLabel, color = 'var(--erp-acc
 
     const thStyle = {
         padding: '0.75rem 0.5rem', fontSize: '0.65rem', fontWeight: 700,
-        color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em',
+        color: '#64748b', letterSpacing: '0.05em',
         borderBottom: '2px solid #f1f5f9', textAlign: 'left', background: '#f8fafc'
     };
 
@@ -583,7 +583,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                 <div key={i} style={{ background: '#f8fafc', padding: '1rem', borderRadius: '0.75rem', border: '1px solid #f1f5f9' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
                                         <i className={`fas ${item.icon}`} style={{ fontSize: '0.75rem', color: '#94a3b8' }} />
-                                        <span style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '0.05em' }}>{item.label}</span>
+                                        <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 600, letterSpacing: '0.05em' }}>{item.label}</span>
                                     </div>
                                     <div style={{ fontWeight: 600, fontSize: '0.9rem', color: '#1e293b' }}>{item.value || '—'}</div>
                                 </div>
@@ -750,15 +750,15 @@ const DashboardView = ({ user, setActivePage }) => {
                                             {/* Approval stepper */}
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }} title={`Faculty: ${req.facultyStatus} → HOD: ${req.hodStatus}`}>
                                                 <div style={{ width: '24px', height: '24px', borderRadius: '50%', fontSize: '0.6rem', background: req.facultyStatus === 'approved' ? '#10b981' : req.facultyStatus === 'rejected' ? '#ef4444' : '#e2e8f0', color: req.facultyStatus === 'pending' ? '#94a3b8' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                                                    {req.facultyStatus === 'approved' ? '✓' : req.facultyStatus === 'rejected' ? '✕' : 'F'}
+                                                    {req.facultyStatus === 'approved' ? <i className="fas fa-check" aria-hidden="true" /> : req.facultyStatus === 'rejected' ? <i className="fas fa-xmark" aria-hidden="true" /> : 'F'}
                                                 </div>
                                                 <div style={{ width: '16px', height: '2px', background: req.facultyStatus === 'approved' ? '#10b981' : '#e2e8f0', borderRadius: '1px' }} />
                                                 <div style={{ width: '24px', height: '24px', borderRadius: '50%', fontSize: '0.6rem', background: req.hodStatus === 'approved' ? '#10b981' : req.hodStatus === 'rejected' ? '#ef4444' : '#e2e8f0', color: req.hodStatus === 'pending' ? '#94a3b8' : '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700 }}>
-                                                    {req.hodStatus === 'approved' ? '✓' : req.hodStatus === 'rejected' ? '✕' : 'H'}
+                                                    {req.hodStatus === 'approved' ? <i className="fas fa-check" aria-hidden="true" /> : req.hodStatus === 'rejected' ? <i className="fas fa-xmark" aria-hidden="true" /> : 'H'}
                                                 </div>
                                             </div>
                                             {/* Status badge */}
-                                            <div style={{ padding: '0.25rem 0.75rem', borderRadius: '9999px', background: statusCfg.bg, color: statusCfg.color, fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.03em', flexShrink: 0, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                                            <div style={{ padding: '0.25rem 0.75rem', borderRadius: '9999px', background: statusCfg.bg, color: statusCfg.color, fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.03em', flexShrink: 0, display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
                                                 <i className={`fas ${statusCfg.icon}`} style={{ fontSize: '0.6rem' }} />
                                                 {statusCfg.label}
                                             </div>
@@ -780,7 +780,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                                 <div style={{ display: 'inline-block' }}>
                                                     <button
                                                         onClick={() => setCompletionModalReqId(req.id)}
-                                                        style={{ padding: '0.25rem 0.75rem', borderRadius: '9999px', background: '#f97316', color: '#fff', fontSize: '0.7rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.03em', display: 'flex', alignItems: 'center', gap: '0.3rem', border: 'none', cursor: 'pointer', marginLeft: '0.5rem' }}
+                                                        style={{ padding: '0.25rem 0.75rem', borderRadius: '9999px', background: '#f97316', color: '#fff', fontSize: '0.7rem', fontWeight: 600, letterSpacing: '0.03em', display: 'flex', alignItems: 'center', gap: '0.3rem', border: 'none', cursor: 'pointer', marginLeft: '0.5rem' }}
                                                         title="Provide Evidence to Complete OD"
                                                     >
                                                         <i className="fas fa-camera" style={{ fontSize: '0.6rem' }} /> Complete OD
@@ -853,7 +853,7 @@ const DashboardView = ({ user, setActivePage }) => {
                             <form onSubmit={handleQuickApply}>
                                 {/* Leave type buttons */}
                                 <div style={{ marginBottom: '1.25rem' }}>
-                                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Leave Type</label>
+                                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '0.5rem', letterSpacing: '0.04em' }}>Leave Type</label>
                                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                                         {[
                                             { value: 'sick', label: 'Sick', icon: 'fa-briefcase-medical' },
@@ -884,7 +884,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                         { key: 'toDate', label: 'To' },
                                     ].map(({ key, label }) => (
                                         <div key={key}>
-                                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>{label}</label>
+                                            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '0.5rem', letterSpacing: '0.04em' }}>{label}</label>
                                             <input type="date" required value={quickForm[key]}
                                                 onChange={e => setQuickForm({ ...quickForm, [key]: e.target.value })}
                                                 style={{ width: '100%', padding: '0.625rem 0.75rem', borderRadius: '0.5rem', border: '1px solid #e2e8f0', fontSize: '0.8rem', fontFamily: 'inherit', color: '#1e293b', background: '#fff', outline: 'none', transition: 'border-color 0.2s', boxSizing: 'border-box' }}
@@ -922,7 +922,7 @@ const DashboardView = ({ user, setActivePage }) => {
 
                             {/* Quick Actions */}
                             <div style={{ marginTop: '1.5rem', paddingTop: '1.25rem', borderTop: '1px solid #f1f5f9' }}>
-                                <p style={{ fontSize: '0.7rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.75rem' }}>Quick Actions</p>
+                                <p style={{ fontSize: '0.7rem', fontWeight: 600, color: '#94a3b8', letterSpacing: '0.05em', marginBottom: '0.75rem' }}>Quick Actions</p>
                                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                                     {[
                                         { to: '/apply-leave', icon: 'fa-file-medical', color: '#10b981', label: 'Detailed Leave Form' },
@@ -949,8 +949,7 @@ const DashboardView = ({ user, setActivePage }) => {
             {completionModalReqId && (
                 <div style={{
                     position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(15,23,42,0.6)', backdropFilter: 'blur(4px)',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999
+                    background: 'rgba(15,23,42,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999
                 }}>
                     <div style={{
                         background: '#fff', borderRadius: '1.25rem', width: '90%', maxWidth: '450px',
@@ -958,7 +957,7 @@ const DashboardView = ({ user, setActivePage }) => {
                         boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)'
                     }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-                            <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: '#1e293b', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <h2 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#1e293b', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                 <i className="fas fa-clipboard-check" style={{ color: '#0ea5e9' }} /> Complete OD Request
                             </h2>
                             <button onClick={() => { setCompletionModalReqId(null); setCompletionData({ prize: '', photoBase64: null, certBase64: null, location: null, photoName: '', certName: '' }); }} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '1.25rem' }}>
@@ -973,7 +972,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                 <>
                                     {isEvent && (
                                         <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-                                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.5rem', display: 'block' }}>Prize Won?</label>
+                                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.5rem', display: 'block' }}>Prize Won?</label>
                                             <select
                                                 value={completionData.prize}
                                                 onChange={(e) => setCompletionData(p => ({ ...p, prize: e.target.value }))}
@@ -989,7 +988,7 @@ const DashboardView = ({ user, setActivePage }) => {
                                     )}
 
                                     <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-                                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.5rem', display: 'block' }}>Live Geotag Photo (Required)</label>
+                                        <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.5rem', display: 'block' }}>Live Geotag Photo (Required)</label>
                                         <input type="file" accept="image/*" id="photo-geotag-input" style={{ display: 'none' }} onChange={(e) => handleODFileUpload(e, 'photo')} />
                                         <button onClick={() => document.getElementById('photo-geotag-input').click()} style={{ padding: '0.6rem 1rem', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 600, color: '#334155', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                                             <i className="fas fa-camera" /> {completionData.photoName ? completionData.photoName : 'Upload Photo'}
@@ -999,7 +998,7 @@ const DashboardView = ({ user, setActivePage }) => {
 
                                     {isEvent && (
                                         <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-                                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.5rem', display: 'block' }}>Certificate (Optional)</label>
+                                            <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.5rem', display: 'block' }}>Certificate (Optional)</label>
                                             <input type="file" accept=".pdf,image/*" id="cert-upload-input" style={{ display: 'none' }} onChange={(e) => handleODFileUpload(e, 'cert')} />
                                             <button onClick={() => document.getElementById('cert-upload-input').click()} style={{ padding: '0.6rem 1rem', background: '#fff', border: '1px solid #cbd5e1', borderRadius: '0.5rem', cursor: 'pointer', fontWeight: 600, color: '#334155', width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
                                                 <i className="fas fa-award" /> {completionData.certName ? completionData.certName : 'Attach Certificate'}
@@ -1160,7 +1159,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
         <div style={{ borderRadius: '0.75rem', overflow: 'hidden', border: '1px solid #f1f5f9' }}>
             <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 0.6fr 1fr', background: '#f8fafc', padding: '0.6rem 1rem', borderBottom: '1px solid #f1f5f9' }}>
                 {['Type / Purpose', 'From', 'To', 'Days', 'Status'].map(h => (
-                    <div key={h} style={{ fontSize: '0.65rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{h}</div>
+                    <div key={h} style={{ fontSize: '0.65rem', fontWeight: 700, color: '#94a3b8', letterSpacing: '0.06em' }}>{h}</div>
                 ))}
             </div>
             {rows.length === 0 ? (
@@ -1212,7 +1211,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                 <button onClick={handleSave} style={{
                     display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                     padding: '0.625rem 1.375rem', borderRadius: '0.625rem',
-                    background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'var(--erp-accent)',
+                    background: saved ? '#10b981' : 'var(--erp-accent)',
                     color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.875rem',
                     cursor: 'pointer', fontFamily: 'inherit',
                     boxShadow: '0 4px 14px rgba(10,22,40,0.22)', transition: 'all 0.3s ease',
@@ -1248,9 +1247,9 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                 <div style={{ width: '30px', height: '30px', borderRadius: '8px', background: `${st.color}15`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                     <i className={`fas ${st.icon}`} style={{ color: st.color, fontSize: '0.78rem' }} />
                                 </div>
-                                <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>{st.label}</span>
+                                <span style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600, letterSpacing: '0.04em' }}>{st.label}</span>
                             </div>
-                            <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#1e293b', lineHeight: 1 }}>{String(st.value).padStart(2, '0')}</div>
+                            <div style={{ fontSize: '1.75rem', fontWeight: 600, color: '#1e293b', lineHeight: 1 }}>{String(st.value).padStart(2, '0')}</div>
                             <div style={{ fontSize: '0.68rem', color: '#94a3b8', marginTop: '0.2rem' }}>{st.sub}</div>
                         </div>
                     ))}
@@ -1287,7 +1286,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                     <Field label="Address" icon="fa-map-marker-alt" type="textarea" value={extra.address} onChange={v => updateExtra('address', v)} />
 
                     <div style={{ marginTop: '1.25rem', padding: '1.25rem', background: '#f8fafc', borderRadius: '0.875rem', border: '1px solid #e2e8f0' }}>
-                        <p style={{ margin: '0 0 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--erp-accent)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        <p style={{ margin: '0 0 1rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--erp-accent)', letterSpacing: '0.05em' }}>
                             <i className="fas fa-share-nodes" style={{ marginRight: '0.5rem' }} /> Professional Links
                         </p>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
@@ -1341,8 +1340,8 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                 <Field label="Total Marks" icon="fa-plus" type="number" value={extra.sslcTotal} onChange={v => updateExtra('sslcTotal', v)} />
                             </div>
                             <div style={{ marginTop: '0.5rem', padding: '0.75rem', background: '#fff', borderRadius: '0.5rem', border: '1.5px dashed #f59e0b', textAlign: 'center' }}>
-                                <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>SSLC Percentage</div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f59e0b' }}>
+                                <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, }}>SSLC Percentage</div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: 600, color: '#f59e0b' }}>
                                     {(extra.sslcGained && extra.sslcTotal) ? ((extra.sslcGained / extra.sslcTotal) * 100).toFixed(2) : '0.00'}%
                                 </div>
                             </div>
@@ -1359,8 +1358,8 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                 <Field label="Total Marks" icon="fa-plus" type="number" value={extra.hscTotal} onChange={v => updateExtra('hscTotal', v)} />
                             </div>
                             <div style={{ marginTop: '0.5rem', padding: '0.75rem', background: '#fff', borderRadius: '0.5rem', border: '1.5px dashed #f59e0b', textAlign: 'center' }}>
-                                <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>HSC Percentage</div>
-                                <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f59e0b' }}>
+                                <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, }}>HSC Percentage</div>
+                                <div style={{ fontSize: '1.25rem', fontWeight: 600, color: '#f59e0b' }}>
                                     {(extra.hscGained && extra.hscTotal) ? ((extra.hscGained / extra.hscTotal) * 100).toFixed(2) : '0.00'}%
                                 </div>
                             </div>
@@ -1384,8 +1383,8 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                         <Field label="Total Marks" icon="fa-plus" type="number" value={extra.diplomaTotal} onChange={v => updateExtra('diplomaTotal', v)} />
                                     </div>
                                     <div style={{ marginTop: '0.5rem', padding: '0.75rem', background: '#fff', borderRadius: '0.5rem', border: '1.5px dashed #f59e0b', textAlign: 'center' }}>
-                                        <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase' }}>Diploma Percentage</div>
-                                        <div style={{ fontSize: '1.25rem', fontWeight: 800, color: '#f59e0b' }}>
+                                        <div style={{ fontSize: '0.65rem', color: '#94a3b8', fontWeight: 600, }}>Diploma Percentage</div>
+                                        <div style={{ fontSize: '1.25rem', fontWeight: 600, color: '#f59e0b' }}>
                                             {(extra.diplomaGained && extra.diplomaTotal) ? ((extra.diplomaGained / extra.diplomaTotal) * 100).toFixed(2) : '0.00'}%
                                         </div>
                                     </div>
@@ -1407,7 +1406,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                             <div style={{
                                 height: '100%', borderRadius: '9999px',
                                 width: `${Math.min((leaveDaysUsed / 12) * 100, 100)}%`,
-                                background: leaveDaysUsed > 9 ? 'linear-gradient(90deg,#ef4444,#dc2626)' : leaveDaysUsed > 6 ? 'linear-gradient(90deg,#f59e0b,#d97706)' : 'var(--erp-accent)',
+                                background: leaveDaysUsed > 9 ? '#ef4444' : leaveDaysUsed > 6 ? '#f59e0b' : 'var(--erp-accent)',
                                 transition: 'width 0.8s ease',
                             }} />
                         </div>
@@ -1527,7 +1526,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                             {/* THEORY COURSES */}
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem', padding: '0.4rem 0.75rem', background: '#f1f5f9', borderRadius: '0.5rem' }}>
                                                 <i className="fas fa-book-open" style={{ color: 'var(--erp-accent)', fontSize: '0.8rem' }} />
-                                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase' }}>Theory Courses</span>
+                                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', }}>Theory Courses</span>
                                             </div>
                                             <TableEditor
                                                 items={semData.courses || []}
@@ -1559,7 +1558,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                                             {/* LAB COURSES */}
                                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.5rem', marginBottom: '0.75rem', padding: '0.4rem 0.75rem', background: '#fdf2f8', borderRadius: '0.5rem' }}>
                                                 <i className="fas fa-flask" style={{ color: '#ec4899', fontSize: '0.8rem' }} />
-                                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#9d174d', textTransform: 'uppercase' }}>Lab / Practical Courses</span>
+                                                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#9d174d', }}>Lab / Practical Courses</span>
                                             </div>
                                             <TableEditor
                                                 items={semData.labCourses || []}
@@ -1592,9 +1591,9 @@ const MyDetailsView = ({ user, setActivePage }) => {
                         </div>
                     )}
 
-                    <div style={{ padding: '1.25rem', background: 'linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)', borderRadius: '1rem', border: '1px solid #bae6fd', textAlign: 'center' }}>
-                        <div style={{ fontSize: '0.75rem', color: '#0369a1', fontWeight: 700, textTransform: 'uppercase', marginBottom: '0.25rem' }}>Calculated Current CGPA</div>
-                        <div style={{ fontSize: '2.5rem', fontWeight: 900, color: '#0284c7' }}>
+                    <div style={{ padding: '1.25rem', background: '#f0f9ff', borderRadius: '1rem', border: '1px solid #bae6fd', textAlign: 'center' }}>
+                        <div style={{ fontSize: '0.75rem', color: '#0369a1', fontWeight: 700, marginBottom: '0.25rem' }}>Calculated Current CGPA</div>
+                        <div style={{ fontSize: '2.5rem', fontWeight: 600, color: '#0284c7' }}>
                             {extra.cgpa || '0.00'}
                         </div>
                         <p style={{ fontSize: '0.75rem', color: '#0ea5e9', marginTop: '0.5rem' }}>
@@ -1708,7 +1707,7 @@ const MyDetailsView = ({ user, setActivePage }) => {
                     <button onClick={handleSave} style={{
                         display: 'inline-flex', alignItems: 'center', gap: '0.5rem',
                         padding: '0.75rem 2rem', borderRadius: '0.75rem',
-                        background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'var(--erp-accent)',
+                        background: saved ? '#10b981' : 'var(--erp-accent)',
                         color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.9rem',
                         cursor: 'pointer', fontFamily: 'inherit',
                         boxShadow: '0 4px 14px rgba(10,22,40,0.22)', transition: 'all 0.3s ease',
@@ -1973,7 +1972,7 @@ const MyProjectView = ({ user }) => {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                             {(currentProject.team || []).map((m, idx) => (
                                 <div key={idx} style={{ padding: '1.25rem', background: '#f8fafc', borderRadius: '1rem', border: '1px solid #e2e8f0' }}>
-                                    <p style={{ fontSize: '0.75rem', fontWeight: 800, color: 'var(--erp-accent)', marginBottom: '0.75rem', textTransform: 'uppercase' }}>Member #{idx + 1}</p>
+                                    <p style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--erp-accent)', marginBottom: '0.75rem', }}>Member #{idx + 1}</p>
                                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem' }}>
                                         <Field label="Name" value={m.name} onChange={v => {
                                             const nt = [...currentProject.team]; nt[idx].name = v; setCurrentProject(p => ({ ...p, team: nt }));
@@ -1999,7 +1998,7 @@ const MyProjectView = ({ user }) => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
                     <div style={{ padding: '1rem', background: '#f8fafc', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-                        <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.75rem', textTransform: 'uppercase' }}>PPT File</p>
+                        <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.75rem', }}>PPT File</p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                             <input type="file" accept=".ppt,.pptx" id="ppt-upload" style={{ display: 'none' }} onChange={e => handleFileUpload(e, 'ppt')} />
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -2017,7 +2016,7 @@ const MyProjectView = ({ user }) => {
                         </div>
                     </div>
                     <div style={{ padding: '1rem', background: '#f8fafc', borderRadius: '0.75rem', border: '1px solid #e2e8f0' }}>
-                        <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.75rem', textTransform: 'uppercase' }}>Video Demo</p>
+                        <p style={{ fontSize: '0.75rem', fontWeight: 700, color: '#64748b', marginBottom: '0.75rem', }}>Video Demo</p>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
                             <input type="file" accept="video/*" id="video-upload" style={{ display: 'none' }} onChange={e => handleFileUpload(e, 'video')} />
                             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -2037,7 +2036,7 @@ const MyProjectView = ({ user }) => {
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-                    <button onClick={handleSave} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 2rem', borderRadius: '0.75rem', background: saved ? 'linear-gradient(135deg,#10b981,#059669)' : 'var(--erp-accent)', color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(10,22,40,0.22)', transition: 'all 0.3s ease' }}>
+                    <button onClick={handleSave} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 2rem', borderRadius: '0.75rem', background: saved ? '#10b981' : 'var(--erp-accent)', color: '#fff', border: 'none', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer', boxShadow: '0 4px 14px rgba(10,22,40,0.22)', transition: 'all 0.3s ease' }}>
                         <i className={`fas ${saved ? 'fa-check-double' : 'fa-save'}`} />
                         {saved ? 'Project Saved!' : 'Save Project Details'}
                     </button>
