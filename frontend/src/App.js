@@ -4,6 +4,8 @@ import { AuthProvider } from './context/AuthContext';
 import PrivateRoute from './components/PrivateRoute';
 import AdminRoute from './components/AdminRoute';
 import SmoothScroll from './components/SmoothScroll';
+import RouteTransition from './components/RouteTransition';
+import ScrollReveal from './components/ScrollReveal';
 import Welcome from './pages/Welcome';
 import StaffSelection from './pages/StaffSelection';
 import FacultyLogin from './pages/FacultyLogin';
@@ -35,6 +37,8 @@ function App() {
         <AuthProvider>
             <Router>
                 <SmoothScroll>
+                    <ScrollReveal />
+                    <RouteTransition>
                     <Routes>
                     <Route path="/" element={<Welcome />} />
 
@@ -148,6 +152,7 @@ function App() {
                         </PrivateRoute>
                     } />
                 </Routes>
+                    </RouteTransition>
                 </SmoothScroll>
             </Router>
         </AuthProvider>

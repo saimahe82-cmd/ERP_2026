@@ -1,0 +1,239 @@
+/* ==========================================================================
+   AURORA EDITORIAL - visible restyle layered on top of the ERP design system.
+
+   Palette balance: white 40% / purple 40% / electric cyan 20%.
+
+   Keeps the existing light surfaces and dark text (so every legacy inline
+   style stays readable) while changing the character of the app:
+
+     - purple-dominant hero with an electric cyan finish (80/20)
+     - white and lavender surfaces with violet and cyan accents
+     - serif display headings for an editorial feel
+     - glowing shadows, more rounded elevated cards
+     - striped tables and gradient-framed login cards
+
+   Purely additive: delete this file and remove its import in index.js to
+   return to the original design. GSAP / Lenis motion is unaffected.
+   ========================================================================== */
+
+:root {
+    --erp-accent: #6d28d9;
+    --erp-accent-dark: #4c1d95;
+    --erp-accent-soft: #f1e9ff;
+    --erp-cyan: #00d9ff;
+    --erp-cyan-ink: #0e7490;
+    --erp-canvas: #f3eeff;
+    --erp-panel: #f8f4ff;
+    --erp-line: #e6def6;
+    --erp-line-soft: #f0ebfa;
+    --erp-radius: 16px;
+    --erp-radius-sm: 10px;
+    --erp-shadow: 0 1px 2px rgba(40, 20, 90, 0.06), 0 14px 34px -24px rgba(90, 40, 190, 0.65);
+    --erp-shadow-lift: 0 2px 6px rgba(40, 20, 90, 0.08), 0 26px 54px -26px rgba(90, 40, 190, 0.8);
+}
+
+/* Ambient aurora canvas -------------------------------------------------- */
+body {
+    background:
+        radial-gradient(1100px 520px at -8% -8%, rgba(124, 58, 237, 0.18), transparent 58%),
+        radial-gradient(820px 620px at 4% 98%, rgba(0, 217, 255, 0.06), transparent 56%),
+        radial-gradient(900px 620px at 102% 4%, rgba(14, 165, 233, 0.06), transparent 56%),
+        var(--erp-canvas);
+    background-attachment: fixed;
+}
+
+.erp-welcome__nav {
+    background: rgba(255, 255, 255, 0.9);
+    border-bottom: 1px solid var(--erp-line);
+    backdrop-filter: blur(16px);
+}
+
+/* Hero ------------------------------------------------------------------- */
+.erp-hero {
+    /* 80% purple, 20% electric cyan */
+    background: linear-gradient(122deg, #1a0b45 0%, #4c1d95 28%, #7c3aed 62%, #5b21b6 80%, #00b8e6 100%);
+    border: 1px solid rgba(0, 217, 255, 0.28);
+    border-radius: 20px;
+    box-shadow:
+        0 34px 80px -42px rgba(76, 29, 149, 0.85),
+        0 24px 60px -40px rgba(0, 217, 255, 0.5);
+}
+
+.erp-hero__vanta {
+    opacity: 0.26;
+}
+
+.erp-hero__veil {
+    background:
+        linear-gradient(100deg, rgba(26, 11, 69, 0.72) 6%, rgba(76, 29, 149, 0.42) 62%, rgba(0, 185, 230, 0.08) 100%),
+        radial-gradient(circle at 82% 12%, rgba(0, 217, 255, 0.18), transparent 50%),
+        radial-gradient(circle at 18% 88%, rgba(124, 58, 237, 0.32), transparent 55%);
+}
+
+.erp-hero__eyebrow {
+    color: #e0f7ff;
+    border-color: rgba(0, 217, 255, 0.4);
+    background: rgba(0, 217, 255, 0.08);
+}
+
+.erp-hero__eyebrow::before {
+    background: var(--erp-cyan);
+    box-shadow: 0 0 10px var(--erp-cyan);
+}
+
+.erp-hero h1,
+.erp-section-head h2,
+.erp-demo h2,
+.erp-page-title,
+.erp-admin__title {
+    font-family: var(--erp-serif);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+}
+
+.erp-hero h1 .erp-hero__accent {
+    color: #67e8f9;
+    font-style: italic;
+}
+
+.erp-hero__lead {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.erp-hero__actions .erp-btn--light {
+    background: #fff;
+    border-color: #fff;
+    color: #5b21b6;
+}
+
+/* Editorial accents ------------------------------------------------------ */
+.erp-eyebrow {
+    color: var(--erp-accent);
+}
+
+.erp-eyebrow::before {
+    /* 80% purple, 20% cyan */
+    background: linear-gradient(90deg, var(--erp-accent) 0%, var(--erp-accent) 80%, var(--erp-cyan) 100%);
+}
+
+.erp-portal {
+    background: linear-gradient(180deg, #fff, #f9f5ff);
+    border-radius: 18px;
+    box-shadow: var(--erp-shadow);
+}
+
+.erp-portal:hover {
+    transform: translateY(-6px);
+    border-color: var(--erp-accent);
+    box-shadow: var(--erp-shadow-lift), 0 0 0 1px rgba(0, 217, 255, 0.2);
+}
+
+.erp-portal--accent {
+    /* 80% purple, 20% electric cyan */
+    background: linear-gradient(145deg, #4c1d95 0%, #7c3aed 55%, #5b21b6 80%, #00a5cc 100%);
+    border-color: transparent;
+}
+
+.erp-portal__icon {
+    border-radius: 12px;
+}
+
+.erp-portal__link {
+    color: var(--erp-accent);
+    font-weight: 700;
+}
+
+/* Cards & metrics -------------------------------------------------------- */
+.erp-card,
+.erp-admin-card,
+.erp-demo {
+    border-radius: var(--erp-radius);
+}
+
+.erp-card {
+    background: linear-gradient(180deg, #fff, #fbf8ff);
+}
+
+.erp-stat {
+    border-radius: var(--erp-radius);
+}
+
+.erp-stat::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 3px;
+    /* 80% purple, 20% cyan */
+    background: linear-gradient(90deg, var(--erp-accent) 0%, var(--erp-accent) 80%, var(--erp-cyan) 100%);
+}
+
+.erp-stat--ink {
+    background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 80%, #00a5cc 100%);
+    border-color: transparent;
+}
+
+/* Buttons, badges, chips ------------------------------------------------- */
+.erp-btn--primary,
+.erp-btn--accent,
+.btn-primary,
+.btn-primary-large,
+.login-box button[type='submit'],
+.analyze-btn,
+.submit-btn {
+    /* 80% purple, 20% cyan */
+    background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 80%, #00a5cc 100%) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+    box-shadow:
+        0 10px 24px -12px rgba(124, 58, 237, 0.9),
+        inset 0 0 0 1px rgba(0, 217, 255, 0.14);
+}
+
+.erp-btn--primary:hover,
+.erp-btn--accent:hover,
+.btn-primary:hover,
+.btn-primary-large:hover,
+.login-box button[type='submit']:hover {
+    filter: brightness(1.08);
+    box-shadow: 0 12px 28px -10px rgba(0, 217, 255, 0.45);
+}
+
+.erp-badge--ink,
+.erp-chip--ink {
+    background: linear-gradient(135deg, #4c1d95 0%, #7c3aed 80%, #00a5cc 100%) !important;
+    border-color: transparent !important;
+    color: #fff !important;
+}
+
+.erp-badge--info {
+    background: #e6fbff;
+    border-color: #b8f0ff;
+    color: var(--erp-cyan-ink);
+}
+
+.login-box,
+.auth-form-inner {
+    border-top: 4px solid var(--erp-accent);
+    border-image: linear-gradient(90deg, #6d28d9 0%, #6d28d9 80%, #00d9ff 100%) 1;
+    border-radius: var(--erp-radius);
+}
+
+/* Tables ----------------------------------------------------------------- */
+.erp-table th,
+.erp-demo-table th {
+    background: linear-gradient(90deg, #efe6ff 0%, #efe6ff 80%, #e6fbff 100%);
+    color: #5b21b6;
+    border-bottom-color: #b8f0ff;
+}
+
+.erp-table tbody tr:nth-child(even),
+.erp-demo-table tbody tr:nth-child(even) {
+    background: #f9f5ff;
+}
+
+code,
+.erp-demo code {
+    background: #e6fbff;
+    border-color: #b8f0ff;
+    color: var(--erp-cyan-ink);
+}

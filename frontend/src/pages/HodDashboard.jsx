@@ -355,7 +355,7 @@ const HodDashboard = () => {
                         <div className="page active">
                             <h1>Dashboard Overview</h1>
                             <div className="stats-grid">
-                                <div className="stat-card">
+                                <div className="stat-card" data-gsap-reveal>
                                     <div className="stat-card-header">
                                         <span className="stat-card-title">Student Requests</span>
                                         <span className="stat-card-icon">
@@ -368,7 +368,7 @@ const HodDashboard = () => {
                                     <div className="stat-card-value">{studentRequests.length}</div>
                                     <div className="stat-card-desc">Total student requests</div>
                                 </div>
-                                <div className="stat-card">
+                                <div className="stat-card" data-gsap-reveal>
                                     <div className="stat-card-header">
                                         <span className="stat-card-title">Faculty Requests</span>
                                         <span className="stat-card-icon">
@@ -381,7 +381,7 @@ const HodDashboard = () => {
                                     <div className="stat-card-value">{facultyRequests.length}</div>
                                     <div className="stat-card-desc">Total faculty requests</div>
                                 </div>
-                                <div className="stat-card">
+                                <div className="stat-card" data-gsap-reveal>
                                     <div className="stat-card-header">
                                         <span className="stat-card-title">Pending (Students)</span>
                                         <span className="stat-card-icon">
@@ -393,7 +393,7 @@ const HodDashboard = () => {
                                     <div className="stat-card-value">{studentRequests.filter(r => r.status === 'pending').length}</div>
                                     <div className="stat-card-desc">Awaiting approval</div>
                                 </div>
-                                <div className="stat-card">
+                                <div className="stat-card" data-gsap-reveal>
                                     <div className="stat-card-header">
                                         <span className="stat-card-title">Pending (Faculty)</span>
                                         <span className="stat-card-icon">

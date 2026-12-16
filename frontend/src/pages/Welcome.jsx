@@ -113,7 +113,7 @@ const Welcome = () => {
                     <div className="erp-hero__veil" aria-hidden="true" />
 
                     <div className="erp-hero__grid">
-                        <div className="erp-hero__copy">
+                        <div className="erp-hero__copy" data-gsap-reveal>
                             <span className="erp-hero__eyebrow">Institution-wide workspace</span>
                             <h1 id="welcome-title">
                                 Leave, on-duty and student records <span className="erp-hero__accent">in one place.</span>
@@ -138,7 +138,7 @@ const Welcome = () => {
                                 <span className="erp-mono">04 portals</span>
                             </div>
                             {portals.map((portal) => (
-                                <Link to={portal.to} className="erp-access__row" key={portal.to}>
+                                <Link to={portal.to} className="erp-access__row" key={portal.to} data-gsap-reveal>
                                     <span className="erp-access__index">{portal.index}</span>
                                     <span className="erp-access__icon">
                                         <i className={`fas ${portal.icon}`} aria-hidden="true" />
@@ -170,6 +170,7 @@ const Welcome = () => {
                                 to={portal.to}
                                 key={`card-${portal.to}`}
                                 className={`erp-portal${portal.accent ? ' erp-portal--accent' : ''}`}
+                                data-gsap-reveal
                             >
                                 <div className="erp-portal__top">
                                     <span className="erp-portal__index">{portal.index}</span>
@@ -190,7 +191,7 @@ const Welcome = () => {
                 </section>
 
                 <section id="demo-access" aria-labelledby="demo-title" style={{ marginTop: '3.5rem' }}>
-                    <div className="erp-demo">
+                    <div className="erp-demo" data-gsap-reveal>
                         <div>
                             <span className="erp-eyebrow">Local demo</span>
                             <h2 id="demo-title">Try the system with seeded accounts.</h2>
