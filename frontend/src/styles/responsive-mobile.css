@@ -1,0 +1,137 @@
+/* ==========================================================================
+   Mobile layer — Student / Faculty / HOD dashboards
+   --------------------------------------------------------------------------
+   One idea: on small screens the page reads top-to-bottom like the desktop
+   page, just stacked. Grids collapse to one column, KPI rows become 2-up,
+   tables scroll inside their card with the first column pinned, and every
+   control meets a 44px touch target. Desktop (>1024px) is untouched.
+
+   `!important` below is deliberate: several dashboard grids are inline
+   styles (higher specificity than any stylesheet rule), which cannot be
+   overridden from a media query without it.
+   ========================================================================== */
+
+/* ---------- ≤1024px: two-column layouts go single-column ---------- */
+@media (max-width: 1024px) {
+    .erp-grid-main,
+    .erp-grid-3 {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+}
+
+/* ---------- ≤900px: shell nav becomes a horizontal chip bar ---------- */
+@media (max-width: 900px) {
+    .erp-sidebar {
+        position: sticky;
+        top: 0;
+        z-index: 120;
+    }
+
+    .erp-sidebar__brand {
+        padding: 0.75rem 1.25rem;
+    }
+
+    .erp-nav {
+        padding: 0.5rem 0.75rem 0.75rem;
+        scrollbar-width: none;
+    }
+
+    .erp-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .erp-nav__link {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .erp-main__inner {
+        padding: 1.25rem 1rem 3rem;
+    }
+}
+
+/* ---------- ≤640px: phones ---------- */
+@media (max-width: 640px) {
+    /* Student dashboard inline grids (statsRow, gridMain, 4-col and 3-col
+       blocks) collapse in reading order; KPI rows stay 2-up. */
+    .erp-main__inner [style*="grid-template-columns: 1fr 1fr 1fr 1fr"],
+    .erp-main__inner [style*="grid-template-columns:1fr 1fr 1fr 1fr"],
+    .erp-main__inner [style*="repeat(4, 1fr)"],
+    .erp-main__inner [style*="repeat(4,1fr)"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+
+    .erp-main__inner [style*="grid-template-columns: 1fr 380px"],
+    .erp-main__inner [style*="grid-template-columns: 2fr 1fr 1fr 0.6fr 1fr"],
+    .erp-main__inner [style*="grid-template-columns: 1fr 1fr 1fr"],
+    .erp-main__inner [style*="grid-template-columns:1fr 1fr"] {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    /* Tables: scroll inside the card, first column pinned so names stay
+       visible while the rest slides — no page-level horizontal scroll. */
+    .table-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .table-wrapper table,
+    .hod-dashboard-wrapper table {
+        min-width: 560px;
+    }
+
+    .table-wrapper th:first-child,
+    .table-wrapper td:first-child,
+    .hod-dashboard-wrapper th:first-child,
+    .hod-dashboard-wrapper td:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: #fff;
+        box-shadow: 1px 0 0 #eef2f7;
+    }
+
+    .table-wrapper thead th:first-child,
+    .hod-dashboard-wrapper thead th:first-child {
+        background: #f8fafc;
+    }
+
+    /* Touch targets everywhere interactive elements live. */
+    .erp-nav__link,
+    .hod-dashboard-wrapper .sidebar-nav button,
+    .hod-dashboard-wrapper .sidebar-nav a,
+    button,
+    select,
+    [role="button"] {
+        min-height: 44px;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]),
+    textarea {
+        min-height: 44px;
+        font-size: 16px; /* stops iOS Safari focus-zoom on text fields */
+    }
+
+    /* Forms and filter rows stack instead of squeezing side by side. */
+    form,
+    .erp-form-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    .hod-dashboard-wrapper .card-header {
+        padding: 1rem 1.25rem;
+    }
+
+    .hod-dashboard-wrapper .content {
+        padding: 1rem;
+    }
+}
+
+/* ---------- Safe area: keep content clear of phone home indicators ---------- */
+@supports (padding: max(0px)) {
+    .erp-main__inner,
+    .hod-dashboard-wrapper .content {
+        padding-bottom: max(3rem, env(safe-area-inset-bottom));
+    }
+}

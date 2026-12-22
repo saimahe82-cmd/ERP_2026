@@ -6,6 +6,7 @@ import './index.css';
 import './styles/erp-ui.css';
 import App from './App';
 import './styles/erp-restyle.css';
+import './styles/responsive-mobile.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
