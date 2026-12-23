@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
@@ -94,7 +94,7 @@ const getDuration = (from, to) => {
 /* ─────────────────────────────────────────────────────────────
    REQUEST DETAIL MODAL
 ───────────────────────────────────────────────────────────── */
-const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, facultyEmail, userRole }) => {
+const RequestDetailModal = ({ request, onClose, onApprove, onReject, onForward, facultyEmail }) => {
     const [remarks, setRemarks] = useState('');
     const [isLoading, setIsLoading] = useState(false);
 

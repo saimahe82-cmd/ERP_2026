@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import leaveService from '../services/leaveService';
@@ -748,7 +748,7 @@ const HodDashboard = () => {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            {(listType === 'student' ? studentList : facultyListAll).map((user, idx) => (
+                                            {(listType === 'student' ? studentList : facultyListAll).map((user) => (
                                                 <tr key={user.id || user._id} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background 0.2s', cursor: 'pointer' }}>
                                                     {listType === 'student' ? (
                                                         <>
@@ -795,6 +795,35 @@ const HodDashboard = () => {
                                 </div>
                             )}
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* ── PROFILE PAGE ── */}
+            {activePage === 'profile' && (
+                <div className="page active">
+                    <h1>Profile</h1>
+                    <div className="card" style={{ maxWidth: '640px' }}>
+                        <form onSubmit={saveProfile} style={{ display: 'grid', gap: '1rem', padding: '1.25rem' }}>
+                            {[
+                                ['Full name', 'name'],
+                                ['Work email', 'email'],
+                                ['Personal email', 'personalEmail'],
+                                ['Phone', 'phone'],
+                            ].map(([label, key]) => (
+                                <label key={key} style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
+                                    {label}
+                                    <input value={profile[key]} onChange={(e) => setProfile({ ...profile, [key]: e.target.value })} style={{ padding: '0.55rem 0.75rem', border: '1px solid #cbd5e1', borderRadius: '0.5rem', fontSize: '0.9rem' }} />
+                                </label>
+                            ))}
+                            <label style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
+                                Department
+                                <input value={profile.department} readOnly style={{ padding: '0.55rem 0.75rem', border: '1px solid #e2e8f0', borderRadius: '0.5rem', fontSize: '0.9rem', background: '#f8fafc', color: '#64748b' }} />
+                            </label>
+                            <div>
+                                <button type="submit" className="btn btn-approve" disabled={profileSaving}>{profileSaving ? 'Saving...' : 'Save profile'}</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}

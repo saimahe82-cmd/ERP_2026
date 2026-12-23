@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import logo from '../assets/nec-logo.jpeg';
 import db from '../services/api';

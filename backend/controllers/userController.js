@@ -116,7 +116,7 @@ exports.updateUser = async (req, res) => {
         // Department is assigned by an administrator, never by the account
         // owner: a self-service change would let an HOD switch into another
         // department and read its records.
-        const ALLOWED_FIELDS = ['name', 'email', 'phone', 'parentPhone', 'accommodation', 'vertical', 'address', 'guardianName', 'guardianPhone', 'subject', 'registerNo', 'year', 'className', 'section', 'admissionNo'];
+        const ALLOWED_FIELDS = ['name', 'email', 'phone', 'personalEmail', 'parentPhone', 'accommodation', 'vertical', 'address', 'guardianName', 'guardianPhone', 'subject', 'registerNo', 'year', 'className', 'section', 'admissionNo'];
         if (isStaff) ALLOWED_FIELDS.push('leaveBalance');
         // Password changes only for the account owner, never for someone else.
         if (isSelf) ALLOWED_FIELDS.push('password');

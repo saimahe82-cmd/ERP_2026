@@ -16,6 +16,7 @@ const userSchema = new mongoose.Schema({
     year: { type: String, default: '' },
     semester: { type: String, default: '' },
     phone: { type: String, default: '' },
+    personalEmail: { type: String, default: '' },
     parentPhone: { type: String, default: '' },
     accommodation: { type: String, default: '' },
     vertical: { type: String, default: '' },

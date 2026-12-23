@@ -16,7 +16,7 @@ const SAFE_USER_PROJECTION = '-password -refreshToken -passwordResetToken -passw
 // match the rest of the API (which exposes `id`, not `_id`).
 function withId(doc) {
     if (!doc || typeof doc !== 'object') return doc;
-    const { _id, __v, ...rest } = doc;
+    const { _id, ...rest } = doc;
     return { ...rest, id: _id?.toString?.() || String(_id || '') };
 }
 
